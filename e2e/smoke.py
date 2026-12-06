@@ -108,7 +108,7 @@ def t_transfer(page):
     expect(tid(page, 'review-amount')).to_have_text('$250.00')
     page.screenshot(path=SHOTS + 'transfer-review.png', full_page=True)
     tid(page, 'review-confirm').click()
-    otp(page, 'transfer-otp')
+    otp(page, 'transfer-otp'); tid(page, 'transfer-otp-submit').click()
     expect(tid(page, 'transfer-result-title')).to_have_text('Money sent', timeout=8000)
     expect(tid(page, 'transfer-result-ref')).to_contain_text('BGS')
     page.screenshot(path=SHOTS + 'transfer-success.png', full_page=True)
@@ -140,7 +140,7 @@ def t_fail(page):
     tid(page, 'transfer-amount-input').fill('13')
     tid(page, 'transfer-continue').click()
     tid(page, 'review-confirm').click()
-    otp(page, 'transfer-otp')
+    otp(page, 'transfer-otp'); tid(page, 'transfer-otp-submit').click()
     expect(tid(page, 'transfer-result-title')).to_have_text('Transfer failed', timeout=8000)
     page.screenshot(path=SHOTS + 'transfer-failed.png', full_page=True)
 

@@ -20,7 +20,7 @@ interface OtpProps {
   confirmLabel?: string;
   testId?: string;
   autoFocus?: boolean;
-  /** Keep the confirm button live while the request runs (used where the screen shows its own progress). */
+  /** Wait for the confirm button (no auto-submit) and keep it live while the request runs. */
   quick?: boolean;
 }
 
@@ -74,7 +74,7 @@ export function OtpPanel({ challenge: initial, onVerify, onAbort, onCancel, conf
       <div className="demo-creds" data-testid={testId + '-demo-hint'}>
         Demo codes: <code>123456</code> works, <code>000000</code> is always expired, any other code is wrong.
       </div>
-      <OtpInput value={code} onChange={(v) => { setCode(v); setError(null); }} onComplete={(v) => submit(v)} error={!!error} disabled={busy} testId={testId} autoFocus={autoFocus} />
+      <OtpInput value={code} onChange={(v) => { setCode(v); setError(null); }} onComplete={(v) => { if (!quick) submit(v); }} error={!!error} disabled={busy} testId={testId} autoFocus={autoFocus} />
       {error && <Alert tone="error" testId={testId + '-error'}>{error}</Alert>}
       {info && <Alert tone="info" testId={testId + '-info'}>{info}</Alert>}
       <div className="row-between small text-2">

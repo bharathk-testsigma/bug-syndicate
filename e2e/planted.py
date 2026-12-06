@@ -49,6 +49,7 @@ def send_to(page, who, amount, note=''):
     tid(page, 'transfer-continue').click()
     tid(page, 'review-confirm').click()
     tid(page, 'transfer-otp-0').fill('123456')
+    tid(page, 'transfer-otp-submit').click()
 
 @step('P1 double-clicking Send between your accounts sends twice')
 def p1(page):
@@ -66,6 +67,40 @@ def p1(page):
     page.wait_for_timeout(1000)
     rows = page.locator('[data-testid^="txn-table-row-"]')
     assert rows.count() >= 4, f'expected two debits and two credits, saw {rows.count()} rows'
+
+@step('P1 typing the code and clicking Confirm once sends once; double-clicking Confirm sends twice')
+def p1b(page):
+    for note_, amt, dbl, want in (('confirm-once', '4.40', False, 1), ('confirm-twice', '4.80', True, 2)):
+        page.goto(BASE + '#/transfer'); page.reload()
+        pick(page, 'transfer-recipient-input', 'Jordan Lee')
+        tid(page, 'transfer-amount-input').fill(amt); tid(page, 'transfer-note-input').fill(note_)
+        tid(page, 'transfer-continue').click(); tid(page, 'review-confirm').click()
+        tid(page, 'transfer-otp-0').fill('123456')
+        (tid(page, 'transfer-otp-submit').dblclick if dbl else tid(page, 'transfer-otp-submit').click)()
+        expect(tid(page, 'transfer-result-title')).to_be_visible(timeout=10000)
+        page.wait_for_timeout(2600)
+        page.goto(BASE + '#/transactions'); tid(page, 'txn-search-input').fill(note_); page.wait_for_timeout(900)
+        n = page.locator('[data-testid^="txn-table-row-"]').count()
+        assert n == want, f'{note_}: {n} transfers, expected {want}'
+
+@step('P5 Where it went shows a different total from money out')
+def p5(page):
+    page.goto(BASE + '#/')
+    expect(tid(page, 'spend-total')).to_be_visible(timeout=8000)
+    out = money(page.locator('[data-testid="dashboard-hero"] .bob-num').nth(1).inner_text())
+    spend = money(tid(page, 'spend-total').inner_text())
+    assert spend != abs(out), f'spend {spend} == out {out}'
+
+@step('P6 the leftover note does not cross to another user')
+def p6b(page):
+    tid(page, 'user-menu').click(); tid(page, 'menu-logout').click()
+    login(page, 'owen@bugsyndicate.test')
+    page.goto(BASE + '#/transactions'); page.wait_for_timeout(900)
+    page.locator('[data-testid^="txn-table-row-"]').nth(2).click(); page.wait_for_timeout(600)
+    assert tid(page, 'txn-detail-note').count() == 0 or 'Concert' not in tid(page, 'txn-detail-note').inner_text()
+    page.keyboard.press('Escape')
+    tid(page, 'user-menu').click(); tid(page, 'menu-logout').click()
+    login(page, 'avery@bugsyndicate.test')
 
 @step('P10 a declined transfer shows a generic error')
 def p10(page):
@@ -146,7 +181,7 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={'width': 1440, 'height': 900})
     page.goto(BASE + '?reset=true#/login'); page.wait_for_timeout(1500)
     login(page, 'avery@bugsyndicate.test')
-    for t in (p1, p10, p6, p9, p3, p7, p4):
+    for t in (p1, p1b, p10, p6, p5, p6b, p9, p3, p7, p4):
         t(page)
     browser.close()
 

@@ -110,11 +110,11 @@ export function DashboardPage() {
 
         <aside className="side">
           <section aria-labelledby="spend-h" data-testid="dashboard-spending">
-            <header className="side__head"><h2 id="spend-h">Where it went</h2><span className="bob-num">{usd(data?.moneyOut || 0)}</span></header>
+            <header className="side__head"><h2 id="spend-h">Where it went</h2><span className="bob-num" data-testid="spend-total">{usd((data?.spend || []).reduce((s, x) => s + x.amount, 0))}</span></header>
             <p className="small text-2">Spending in the last 30 days, by category.</p>
             {loading && !data ? <Skeleton variant="text" lines={4} />
               : data && data.spend.length === 0 ? <p className="text-2" data-testid="spend-empty">Nothing spent in the last 30 days.</p>
-              : <SpendList rows={data?.spend || []} total={data?.moneyOut || 0} />}
+              : <SpendList rows={data?.spend || []} total={(data?.spend || []).reduce((s, x) => s + x.amount, 0)} />}
           </section>
           <section aria-labelledby="upcoming-h" data-testid="upcoming-payments">
             <header className="side__head"><h2 id="upcoming-h">Coming up</h2><Link to="/bills?tab=scheduled" data-testid="dashboard-scheduled">Manage</Link></header>
