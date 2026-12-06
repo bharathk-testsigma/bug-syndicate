@@ -212,13 +212,13 @@ export function BillsPage() {
                     {!bill.loading && (
                       <form className="stack" onSubmit={pay} noValidate data-testid="bill-form">
                         <div className="form-grid">
-                          <Select label="Pay from" value={form.accountId} onChange={(e) => setForm({ ...form, accountId: e.target.value })} error={errors.accountId} testId="bill-account"
+                          <Select label="Pay from" value={form.accountId} onChange={(e) => ((v) => setForm((prev) => ({ ...prev, accountId: v })))(e.target.value)} error={errors.accountId} testId="bill-account"
                             options={(accts.data?.accounts || []).map((a) => ({ value: a.id, label: `${a.name} ${maskAccount(a.number)}, ${usd(a.balance)}` }))} />
-                          <TextInput label="Amount ($)" inputMode="decimal" value={form.amount} onChange={(e) => { setForm({ ...form, amount: e.target.value }); setErrors({}); }} error={errors.amount} testId="bill-amount-input" hint={bill.data ? 'Prefilled from your bill. You can change it.' : 'Enter the amount to pay.'} />
+                          <TextInput label="Amount ($)" inputMode="decimal" value={form.amount} onChange={(e) => { ((v) => setForm((prev) => ({ ...prev, amount: v })))(e.target.value); setErrors({}); }} error={errors.amount} testId="bill-amount-input" hint={bill.data ? 'Prefilled from your bill. You can change it.' : 'Enter the amount to pay.'} />
                         </div>
-                        <RadioGroup label="When" name="when" inline value={form.when} onChange={(v) => setForm({ ...form, when: v })} testId="bill-when"
+                        <RadioGroup label="When" name="when" inline value={form.when} onChange={(v) => setForm((prev) => ({ ...prev, when: v }))} testId="bill-when"
                           options={[{ value: 'now', label: 'Pay now' }, { value: 'later', label: 'Schedule for later' }]} />
-                        {form.when === 'later' && <TextInput label="Pay on" type="date" min={tomorrow()} max={in90()} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} error={errors.scheduleFor} hint="Between tomorrow and 90 days from now." testId="bill-date" />}
+                        {form.when === 'later' && <TextInput label="Pay on" type="date" min={tomorrow()} max={in90()} value={form.date} onChange={(e) => ((v) => setForm((prev) => ({ ...prev, date: v })))(e.target.value)} error={errors.scheduleFor} hint="Between tomorrow and 90 days from now." testId="bill-date" />}
                         <div className="row" style={{ justifyContent: 'flex-end' }}>
                           <Button type="submit" loading={busy} icon={form.when === 'later' ? CalendarClock : CheckCircle2} testId="bill-pay">{form.when === 'later' ? 'Schedule payment' : `Pay ${form.amount && !isNaN(parseAmount(form.amount)) ? usd(parseAmount(form.amount)) : ''}`}</Button>
                         </div>
@@ -246,7 +246,7 @@ export function BillsPage() {
         footer={<><Button variant="secondary" onClick={() => setAdding(false)} testId="biller-form-cancel">Cancel</Button><Button type="submit" form="biller-form" loading={busy} testId="biller-form-submit">Add biller</Button></>}>
         <form id="biller-form" className="stack" onSubmit={addBiller} noValidate data-testid="biller-form">
           <p className="text-2">Demo: a number ending in <span className="code-chip">00</span> makes the biller fail to respond; ending in <span className="code-chip">11</span> means no bill is due.</p>
-          <Select label="Category" placeholder="Choose a category" value={add.category} onChange={(e) => setAdd({ ...add, category: e.target.value, billerId: '' })} testId="biller-category"
+          <Select label="Category" placeholder="Choose a category" value={add.category} onChange={(e) => ((v) => setAdd((prev) => ({ ...prev, category: v, billerId: '' })))(e.target.value)} testId="biller-category"
             options={Object.entries(CATS).map(([v, l]) => ({ value: v, label: l }))} />
           {add.category && (
             <div className="bob-field" data-testid="biller-company">
@@ -256,8 +256,8 @@ export function BillsPage() {
               {addErr.billerId && <p className="error-text" role="alert" data-testid="biller-company-error">{addErr.billerId}</p>}
             </div>
           )}
-          {def && <TextInput label={def.fieldLabel} value={add.consumerNumber} onChange={(e) => setAdd({ ...add, consumerNumber: e.target.value.toUpperCase() })} error={addErr.consumerNumber} hint={def.fieldHint} testId="biller-consumer" required />}
-          {def && <TextInput label="Nickname (optional)" value={add.nickname} onChange={(e) => setAdd({ ...add, nickname: e.target.value })} error={addErr.nickname} maxLength={30} hint="For example, Home electric." testId="biller-nickname" />}
+          {def && <TextInput label={def.fieldLabel} value={add.consumerNumber} onChange={(e) => ((v) => setAdd((prev) => ({ ...prev, consumerNumber: v.toUpperCase() })))(e.target.value)} error={addErr.consumerNumber} hint={def.fieldHint} testId="biller-consumer" required />}
+          {def && <TextInput label="Nickname (optional)" value={add.nickname} onChange={(e) => ((v) => setAdd((prev) => ({ ...prev, nickname: v })))(e.target.value)} error={addErr.nickname} maxLength={30} hint="For example, Home electric." testId="biller-nickname" />}
         </form>
       </Drawer>
 

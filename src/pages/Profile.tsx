@@ -47,8 +47,8 @@ export function ProfilePage() {
       <div className="grid-12">
         <Card className="span-7" title="Personal details" testId="profile-details">
           <form className="stack" onSubmit={save} noValidate data-testid="profile-form">
-            <TextInput label="Full name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} testId="profile-name" required />
-            <TextArea label="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} error={errors.address} rows={3} maxLength={200} testId="profile-address" hint="Used on your statements." />
+            <TextInput label="Full name" value={form.name} onChange={(e) => ((v) => setForm((prev) => ({ ...prev, name: v })))(e.target.value)} error={errors.name} testId="profile-name" required />
+            <TextArea label="Address" value={form.address} onChange={(e) => ((v) => setForm((prev) => ({ ...prev, address: v })))(e.target.value)} error={errors.address} rows={3} maxLength={200} testId="profile-address" hint="Used on your statements." />
             <dl className="kv">
               <dt>Date of birth</dt><dd data-testid="profile-dob">{fmtDate(Date.parse(user.dob))}</dd>
               <dt>Social Security number</dt><dd className="bob-num" data-testid="profile-ssn">{user.ssn}</dd>
@@ -134,9 +134,9 @@ export function SettingsPage() {
       <div className="grid-12">
         <Card className="span-6" title="Change password" testId="settings-password">
           <form className="stack" onSubmit={changePw} noValidate data-testid="password-form">
-            <PasswordInput label="Current password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} error={errors.current} testId="settings-current-password" required />
-            <PasswordInput label="New password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} error={errors.next} showStrength testId="settings-new-password" required />
-            <PasswordInput label="Confirm new password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} error={errors.confirm} autoComplete="new-password" testId="settings-confirm-password" required />
+            <PasswordInput label="Current password" value={pw.current} onChange={(e) => ((v) => setPw((prev) => ({ ...prev, current: v })))(e.target.value)} error={errors.current} testId="settings-current-password" required />
+            <PasswordInput label="New password" value={pw.next} onChange={(e) => ((v) => setPw((prev) => ({ ...prev, next: v })))(e.target.value)} error={errors.next} showStrength testId="settings-new-password" required />
+            <PasswordInput label="Confirm new password" value={pw.confirm} onChange={(e) => ((v) => setPw((prev) => ({ ...prev, confirm: v })))(e.target.value)} error={errors.confirm} autoComplete="new-password" testId="settings-confirm-password" required />
             <Alert tone="info">You&rsquo;ll be signed out on all devices after you change your password.</Alert>
             <div className="row" style={{ justifyContent: 'flex-end' }}><Button type="submit" loading={busy === 'pw'} testId="settings-password-save">Change password</Button></div>
           </form>

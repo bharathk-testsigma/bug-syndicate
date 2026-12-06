@@ -32,7 +32,7 @@ export function RecipientsPage() {
   useEffect(() => { if (params.get('add') === '1') { setAdding(true); params.delete('add'); setParams(params, { replace: true }); } }, [params, setParams]);
 
   const rows = (data?.recipients || []).filter((b) => !q || [b.name, b.nickname, b.bank, b.accountNumber].some((v) => v.toLowerCase().includes(q.toLowerCase())));
-  const set = (k: keyof typeof blank) => (e: React.ChangeEvent<HTMLInputElement>) => { setForm({ ...form, [k]: k === 'routing' ? e.target.value.replace(/\D/g, '') : e.target.value }); setErrors((x) => ({ ...x, [k]: '' })); };
+  const set = (k: keyof typeof blank) => (e: React.ChangeEvent<HTMLInputElement>) => { ((v) => setForm((prev) => ({ ...prev, [k]: k === 'routing' ? v.replace(/\D/g, '') : v })))(e.target.value); setErrors((x) => ({ ...x, [k]: '' })); };
 
   async function lookupRouting() {
     setBank(null);

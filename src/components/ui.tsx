@@ -447,7 +447,7 @@ function useFocusTrap(open: boolean, onClose: () => void, ref: React.RefObject<H
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current;
     const focusables = () => Array.from(el?.querySelectorAll<HTMLElement>('button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])') || []);
-    const t = setTimeout(() => { const f = focusables(); const first = f.find((x) => !x.classList.contains('bob-close')) || f[0]; (el?.querySelector<HTMLElement>('[data-autofocus]') || first || el)?.focus(); }, 20);
+    const t = setTimeout(() => { if (el && el.contains(document.activeElement)) return; /* someone is already typing in here */ const f = focusables(); const first = f.find((x) => !x.classList.contains('bob-close')) || f[0]; (el?.querySelector<HTMLElement>('[data-autofocus]') || first || el)?.focus(); }, 20);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
       if (e.key !== 'Tab') return;

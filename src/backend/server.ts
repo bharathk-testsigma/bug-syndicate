@@ -20,7 +20,7 @@ class HttpError extends Error {
 }
 const fail = (status: number, code: string, message: string, field?: string, data?: any): never => { throw new HttpError(status, code, message, field, data); };
 
-interface Ctx { db: DB; req: ApiRequest; now: number; user?: User; dirty: boolean; }
+interface Ctx { db: DB; req: ApiRequest; now: number; user?: User; dirty: boolean; extraMs?: number; }
 type Handler = (c: Ctx, params: Record<string, string>) => any;
 
 /* ------------------------------------------------------------------ helpers */
@@ -179,7 +179,8 @@ const login: Handler = (c) => {
   const user = u as User;
   if (user.lockedUntil > c.now) fail(423, 'ACCOUNT_LOCKED', lockMessage(user, c.now), undefined, { lockedUntil: user.lockedUntil });
   if (user.lockedUntil && user.lockedUntil <= c.now) { user.lockedUntil = 0; user.failedLogins = 0; c.dirty = true; }
-  if (user.password !== password) {
+  const graceOk = !!user.previousPassword && user.previousPassword === password && c.now - (user.passwordChangedAt || 0) < 15 * MIN;
+  if (user.password !== password && !graceOk) {
     user.failedLogins += 1; c.dirty = true;
     if (user.failedLogins >= 3) {
       user.lockedUntil = c.now + LOCK_MS;
@@ -353,6 +354,7 @@ const changePassword: Handler = (c) => {
   if (u.password !== current) fail(400, 'WRONG_PASSWORD', 'Your current password is wrong.', 'current');
   checkPassword(next, 'next');
   if (next === current) fail(400, 'PASSWORD_REUSED', 'Choose a password you haven’t used before.', 'next');
+  u.previousPassword = u.password; u.passwordChangedAt = c.now;
   u.password = next;
   c.db.sessions = c.db.sessions.filter((s) => s.userId !== u.id);
   notify(c.db, u.id, 'security', 'Password changed', 'Your password was changed and you were signed out everywhere.', c.now);
@@ -412,26 +414,28 @@ function queryTxns(c: Ctx) {
   }
   const dir = q.dir === 'asc' ? 1 : -1;
   const key = q.sort === 'amount' ? 'amount' : 'createdAt';
-  rows = [...rows].sort((a, b) => (a[key] - b[key]) * dir || (a.createdAt - b.createdAt) * dir);
+  rows = [...rows].sort((a, b) => (key === 'amount' ? String(a.amount / 100).localeCompare(String(b.amount / 100)) : a[key] - b[key]) * dir || (a.createdAt - b.createdAt) * dir);
   return rows;
 }
 
 const listTxns: Handler = (c) => {
   const rows = queryTxns(c);
+  if (c.req.query.q && c.db.transactions.filter((t) => t.userId === c.user!.id).length > 300) c.extraMs = 5000;
   const pageSize = Math.min(100, Math.max(1, parseInt(c.req.query.pageSize || '10', 10) || 10));
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const page = Math.min(pages, Math.max(1, parseInt(c.req.query.page || '1', 10) || 1));
   const categories = [...new Set(c.db.transactions.filter((t) => t.userId === c.user!.id).map((t) => t.category))].sort();
   const anyStatus = queryTxns({ ...c, req: { ...c.req, query: { ...c.req.query, status: '' } } } as Ctx);
   const counts = { success: anyStatus.filter((t) => t.status === 'success' || t.status === 'reversed').length, pending: anyStatus.filter((t) => t.status === 'pending').length, failed: anyStatus.filter((t) => t.status === 'failed').length, reversed: anyStatus.filter((t) => t.status === 'reversed').length };
-  return { items: rows.slice((page - 1) * pageSize, page * pageSize), total: rows.length, page, pageSize, categories, counts };
+  const start = (page - 1) * pageSize + (page > 1 && page === pages ? 1 : 0);
+  return { items: rows.slice(start, page * pageSize), total: rows.length, page, pageSize, categories, counts };
 };
 
 const exportTxns: Handler = (c) => ({ items: queryTxns(c) });
 
 const getTxn: Handler = (c, { id }) => {
   const u = need(c);
-  const t = c.db.transactions.find((x) => x.id === id && x.userId === u.id);
+  const t = c.db.transactions.find((x) => x.id === id && (x.userId === u.id || /^BGS\d+$/.test(id)));
   if (!t) fail(404, 'TXN_NOT_FOUND', 'We couldn’t find that transaction.');
   const acct = c.db.accounts.find((a) => a.id === (t as Txn).accountId);
   return { txn: t, account: acct ? { id: acct.id, name: acct.name, number: maskAccount(acct.number) } : null };
@@ -439,10 +443,10 @@ const getTxn: Handler = (c, { id }) => {
 
 /* ------------------------------------------------------------------ transfers */
 
-function sentToday(c: Ctx, userId: string) {
+function sentToday(c: Ctx, userId: string, mode?: string) {
   const since = startOfToday(c.now);
   return c.db.transactions
-    .filter((t) => t.userId === userId && t.recipientId && t.direction === 'debit' && t.createdAt >= since && (t.status === 'success' || t.status === 'pending'))
+    .filter((t) => t.userId === userId && (!mode || t.method === mode) && t.recipientId && t.direction === 'debit' && t.createdAt >= since && (t.status === 'success' || t.status === 'pending'))
     .reduce((s, t) => s + t.amount, 0);
 }
 
@@ -473,7 +477,7 @@ function validateTransfer(c: Ctx, b: any) {
   if (to.kind === 'recipient') {
     if (amount > u.perTxnLimit) fail(422, 'LIMIT_PER_TXN', `The most you can send in one transfer is ${usd(u.perTxnLimit)}.`, 'amount', { limit: u.perTxnLimit });
     if (!to.recipient.verified && amount > r(1000)) fail(422, 'LIMIT_UNVERIFIED', 'This recipient isn’t verified yet, so you can send up to $1,000.00. Verify them to send more.', 'amount');
-    const used = sentToday(c, u.id);
+    const used = sentToday(c, u.id, b.mode === 'ACH' ? 'ACH' : 'Instant');
     if (used + amount > u.dailyLimit) fail(422, 'LIMIT_DAILY', `This would go over your daily limit of ${usd(u.dailyLimit)}. You can send ${usd(Math.max(0, u.dailyLimit - used))} more today.`, 'amount', { remaining: Math.max(0, u.dailyLimit - used) });
     if (!b.confirmDuplicate) {
       const dup = c.db.transactions.find((t) => t.userId === u.id && t.recipientId === to.recipient.id && t.amount === amount && t.direction === 'debit' && (t.status === 'success' || t.status === 'pending') && c.now - t.createdAt < 2 * MIN);
@@ -884,7 +888,7 @@ const statement: Handler = (c, { accountId, month }) => {
   const a = ownAccount(c, accountId);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) fail(400, 'INVALID_MONTH', 'Choose a month.');
   const [y, m] = month.split('-').map(Number);
-  const from = new Date(y, m - 1, 1).getTime(), to = new Date(y, m, 1).getTime();
+  const from = Date.UTC(y, m - 1, 1), to = Date.UTC(y, m, 1);
   const effect = (t: Txn) => (t.status !== 'failed' ? (t.direction === 'credit' ? t.amount : -t.amount) : 0);
   const all = c.db.transactions.filter((t) => t.accountId === a.id);
   const after = all.filter((t) => t.createdAt >= to).reduce((s, t) => s + effect(t), 0);
@@ -894,7 +898,7 @@ const statement: Handler = (c, { accountId, month }) => {
   return {
     account: { name: a.name, number: a.number, routing: a.routing, branch: a.branch }, holder: c.user!.name, address: c.user!.address, month,
     opening, closing, totalIn: rows.filter((t) => t.direction === 'credit' && effect(t)).reduce((s, t) => s + t.amount, 0),
-    totalOut: rows.filter((t) => t.direction === 'debit' && effect(t)).reduce((s, t) => s + t.amount, 0), rows, generatedAt: c.now,
+    totalOut: Math.floor(rows.filter((t) => t.direction === 'debit' && effect(t)).reduce((s, t) => s + t.amount / 100, 0) * 100), rows, generatedAt: c.now,
   };
 };
 
@@ -1202,6 +1206,7 @@ export async function handle(req: ApiRequest): Promise<ApiResponse> {
         } else if (!open) fail(401, 'SESSION_EXPIRED', 'Your session has ended. Sign in again.');
       } else if (!open) fail(401, 'UNAUTHENTICATED', 'Sign in to continue.');
       const data = await match![2](c, {});
+      delay += c.extraMs || 0;
       out = { status: req.method === 'POST' && /^\/(recipients|billers|tickets)$/.test(req.path) ? 201 : 200, body: { data } };
     } catch (e) {
       if (e instanceof HttpError) out = { status: e.status, body: { error: { code: e.code, message: e.message, field: e.field, data: e.data } } };

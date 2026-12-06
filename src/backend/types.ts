@@ -16,6 +16,8 @@ export interface User {
   id: string;
   email: string;
   password: string;
+  previousPassword?: string;
+  passwordChangedAt?: number;
   name: string;
   phone: string;
   dob: string;

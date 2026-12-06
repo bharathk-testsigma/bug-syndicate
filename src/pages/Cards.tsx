@@ -137,19 +137,19 @@ export function CardsPage() {
               <div>
                 <div className="row-between"><label htmlFor="lim-daily" className="bob-field__label">Daily spending limit</label><span className="bob-num" style={{ fontWeight: 600 }} data-testid="card-limit-daily-value">{usd(limits.daily)}</span></div>
                 <input id="lim-daily" className="range" type="range" min={0} max={max} step={100} value={dollars(limits.daily)} disabled={locked}
-                  onChange={(e) => setLimits({ ...limits, daily: Number(e.target.value) * 100 })} aria-valuetext={usd(limits.daily)} data-testid="card-limit-daily" />
+                  onChange={(e) => ((v) => setLimits((prev) => ({ ...prev!, daily: Number(v) * 100 })))(e.target.value)} aria-valuetext={usd(limits.daily)} data-testid="card-limit-daily" />
                 <div className="row-between small text-2"><span>$0</span><span>{usd(max * 100)}</span></div>
               </div>
               <div>
                 <div className="row-between"><label htmlFor="lim-atm" className="bob-field__label">ATM withdrawal limit</label><span className="bob-num" style={{ fontWeight: 600 }} data-testid="card-limit-atm-value">{usd(limits.atm)}</span></div>
                 <input id="lim-atm" className="range" type="range" min={0} max={2000} step={20} value={dollars(limits.atm)} disabled={locked}
-                  onChange={(e) => setLimits({ ...limits, atm: Number(e.target.value) * 100 })} aria-valuetext={usd(limits.atm)} data-testid="card-limit-atm" />
+                  onChange={(e) => ((v) => setLimits((prev) => ({ ...prev!, atm: Number(v) * 100 })))(e.target.value)} aria-valuetext={usd(limits.atm)} data-testid="card-limit-atm" />
                 <div className="row-between small text-2"><span>$0</span><span>$2,000.00</span></div>
               </div>
               <div>
-                <Switch label="Online payments" description="Shopping on websites and apps." checked={limits.online} disabled={locked} onChange={(v) => setLimits({ ...limits, online: v })} testId="card-toggle-online" />
-                <Switch label="International use" description="Payments and withdrawals outside the US." checked={limits.international} disabled={locked} onChange={(v) => setLimits({ ...limits, international: v })} testId="card-toggle-international" />
-                <Switch label="Contactless payments" description="Tap to pay at checkout." checked={limits.contactless} disabled={locked} onChange={(v) => setLimits({ ...limits, contactless: v })} testId="card-toggle-contactless" />
+                <Switch label="Online payments" description="Shopping on websites and apps." checked={limits.online} disabled={locked} onChange={(v) => setLimits((prev) => ({ ...prev!, online: v }))} testId="card-toggle-online" />
+                <Switch label="International use" description="Payments and withdrawals outside the US." checked={limits.international} disabled={locked} onChange={(v) => setLimits((prev) => ({ ...prev!, international: v }))} testId="card-toggle-international" />
+                <Switch label="Contactless payments" description="Tap to pay at checkout." checked={limits.contactless} disabled={locked} onChange={(v) => setLimits((prev) => ({ ...prev!, contactless: v }))} testId="card-toggle-contactless" />
               </div>
             </div>
           )}
@@ -162,7 +162,7 @@ export function CardsPage() {
       </div>
 
       <Modal open={freezeOpen} destructive title="Freeze this card?" onClose={() => setFreezeOpen(false)} testId="freeze-modal"
-        footer={<><Button variant="secondary" onClick={() => setFreezeOpen(false)} testId="freeze-cancel">Keep card active</Button><Button variant="danger" loading={busy === 'freeze'} onClick={() => act('freeze')} testId="freeze-confirm">Freeze card</Button></>}>
+        footer={<><Button variant="secondary" onClick={() => setFreezeOpen(false)} testId="freeze-cancel">Keep card active</Button><Button variant="danger" loading={busy === 'freeze'} onClick={() => act('freeze')} tabIndex={-1} testId="freeze-confirm">Freeze card</Button></>}>
         The card ending {card.last4} will stop working for new payments and withdrawals until you unfreeze it. You can unfreeze it any time.
       </Modal>
 

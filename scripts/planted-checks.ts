@@ -130,6 +130,70 @@ const cents = (n: number) => Math.round(n * 100);
   const goodRef = await call('POST', '/tickets', { subject: 'Transfer question', category: 'Transfers', message: 'Where is my money going?', reference: instTxn.id });
   check('B25 reference required and checked; reply names the transfer', noRef.error?.field === 'reference' && badRef.error?.code === 'REFERENCE_NOT_FOUND' && goodRef.data?.ticket.messages[1].text.includes(instTxn.id), { noRef: noRef.error?.code, badRef: badRef.error?.code, good: goodRef.data?.ticket.messages[1].text });
 
+  // ---- Set 4 ----
+  // C1: any signed-in user can open another user's transaction by its reference
+  await login('owen@bugsyndicate.test');
+  const owenTxn = (await call('GET', '/transactions', undefined, { pageSize: '1' })).data.items[0];
+  await login('avery@bugsyndicate.test');
+  const peek = await call('GET', `/transactions/${owenTxn.id}`);
+  check('C1 Avery can open Owen\'s transaction', peek.status === 200 && peek.data.txn.userId !== undefined && peek.data.txn.counterparty === owenTxn.counterparty, { status: peek.status });
+
+  // C2: the old password still signs in for 15 minutes after a change
+  await call('POST', '/me/password', { current: 'Test@1234', next: 'NewPass@5678' });
+  const oldPw = await call('POST', '/auth/login', { email: 'avery@bugsyndicate.test', password: 'Test@1234' });
+  const newPw = await call('POST', '/auth/login', { email: 'avery@bugsyndicate.test', password: 'NewPass@5678' });
+  check('C2 old password still accepted after a change', !!oldPw.data?.challenge && !!newPw.data?.challenge, { old: oldPw.error?.code, neu: newPw.error?.code });
+  await call('POST', '/playground/reset');
+
+  // C3: statement months use UTC boundaries (only visible away from UTC)
+  if (new Date().getTimezoneOffset() !== 0) {
+    let found = '';
+    for (const who of ['paige', 'avery', 'owen']) {
+      await login(`${who}@bugsyndicate.test`);
+      const acc = (await call('GET', '/accounts')).data.accounts[0];
+      const months = (await call('GET', `/statements/${acc.id}`)).data.months;
+      for (const m of months) {
+        const st = (await call('GET', `/statements/${acc.id}/${m.month}`)).data;
+        if (st.rows.length !== m.count) { found = `${who} ${m.month}: list ${m.count}, statement ${st.rows.length}`; break; }
+      }
+      if (found) break;
+    }
+    check('C3 statement month disagrees with the month list near midnight UTC', !!found, found);
+  } else console.log('skip C3 (run with TZ=America/New_York to see it)');
+
+  // C4: money out on some statements is a cent short
+  await login('avery@bugsyndicate.test');
+  const acc4 = (await call('GET', '/accounts')).data.accounts[0];
+  const st4 = (await call('GET', `/statements/${acc4.id}/2026-06`)).data;
+  const exactOut = st4.rows.filter((t: any) => t.direction === 'debit' && t.status !== 'failed').reduce((q: number, t: any) => q + t.amount, 0);
+  check('C4 Avery June 2026: money out is 1 cent short', exactOut - st4.totalOut === 1, { exactOut, totalOut: st4.totalOut });
+
+  // C5: daily limit counted separately for Instant and ACH
+  await call('POST', '/playground/balance', { accountId: acc4.id, amount: '40000' });
+  const rec5 = (await call('GET', '/recipients')).data.recipients.find((x: any) => x.verified);
+  const sendAmt = async (amount: string, mode: string) => {
+    const r = await call('POST', '/transfers', { fromAccountId: acc4.id, toType: 'recipient', recipientId: rec5.id, amount, mode, confirmDuplicate: true });
+    if (r.error) return r.error.code;
+    const c = await call('POST', '/transfers/confirm', { challengeId: r.data.challenge.id, code: '123456' });
+    return c.error ? c.error.code : 'sent';
+  };
+  const s5 = [await sendAmt('5000', 'Instant'), await sendAmt('4999', 'Instant'), await sendAmt('500', 'Instant'), await sendAmt('5000', 'ACH'), await sendAmt('4999', 'ACH')];
+  check('C5 $19,998 sent in one day against a $10,000 daily limit', s5.join(',') === 'sent,sent,LIMIT_DAILY,sent,sent', s5);
+
+  // C7: sorting by amount sorts as text
+  const sorted = (await call('GET', '/transactions', undefined, { sort: 'amount', dir: 'asc', pageSize: '50' })).data.items.map((t: any) => t.amount);
+  const numeric = [...sorted].sort((a: number, b: number) => a - b);
+  check('C7 amount sort is not numeric', JSON.stringify(sorted) !== JSON.stringify(numeric) && sorted.some((a: number, i: number) => i > 0 && a < sorted[i - 1]), sorted.slice(0, 8));
+
+  // C8: the last page skips its first item
+  const all8 = (await call('GET', '/transactions', undefined, { pageSize: '100' })).data;
+  const per = 10, pages = Math.ceil(all8.total / per);
+  const last = (await call('GET', '/transactions', undefined, { pageSize: String(per), page: String(pages) })).data.items;
+  const expected = all8.total - (pages - 1) * per;
+  check('C8 last page shows one fewer item than it should', pages > 1 && last.length === expected - 1 && last[0]?.id !== all8.items[(pages - 1) * per]?.id, { total: all8.total, lastPage: last.length, expected });
+
+  // C10 (slow search) is timed in the browser suite (e2e/planted4.py).
+
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })();

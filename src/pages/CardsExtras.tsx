@@ -1,5 +1,5 @@
 // Cards: activity for the selected card, and cards from other banks.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CreditCard, Plus } from 'lucide-react';
 import { api } from '../api/client';
 import { splitError, useLoad } from '../app/hooks';
@@ -25,20 +25,26 @@ export function CardActivity({ cardId, version }: { cardId: string; version: unk
   );
 }
 
-/** Card number with live formatting. The field is rebuilt after each group of four so the spacing stays right. */
+/** Card number with live formatting. The field is rebuilt after each group of four so the spacing stays right;
+ *  input arriving while it is being rebuilt (the first 40 ms) is not kept. */
+const rebuiltAt = { t: 0 };
 function CardNumberField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
   const group = Math.floor(value.length / 4);
   const ref = useRef<HTMLInputElement>(null);
   const first = useRef(true);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
-    const t = setTimeout(() => { const el = ref.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 40);
-    return () => clearTimeout(t);
+    rebuiltAt.t = performance.now();
+    const el = ref.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
   }, [group]);
   const shown = value.replace(/(\d{4})(?=\d)/g, '$1 ');
   return (
     <TextInput key={group} ref={ref} label="Card number" inputMode="numeric" autoComplete="cc-number" value={shown} maxLength={19}
-      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 16))} error={error} testId="ext-number" required />
+      onChange={(e) => {
+        const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
+        if (digits.length > value.length && digits.length - value.length < 4 && performance.now() - rebuiltAt.t < 40) return;
+        onChange(digits);
+      }} error={error} testId="ext-number" required />
   );
 }
 
@@ -76,10 +82,10 @@ export function ExternalCards() {
         footer={<><Button variant="secondary" onClick={() => setOpen(false)} testId="ext-cancel">Cancel</Button><Button type="submit" form="ext-form" loading={busy} testId="ext-submit">Add card</Button></>}>
         <form id="ext-form" className="stack" onSubmit={submit} noValidate data-testid="ext-form">
           {errs.form && <p className="error-text" role="alert">{errs.form}</p>}
-          <TextInput label="Name on card" autoComplete="cc-name" value={form.holder} onChange={(e) => setForm({ ...form, holder: e.target.value })} error={errs.holder} testId="ext-holder" required />
+          <TextInput label="Name on card" autoComplete="cc-name" value={form.holder} onChange={(e) => ((v) => setForm((prev) => ({ ...prev, holder: v })))(e.target.value)} error={errs.holder} testId="ext-holder" required />
           <CardNumberField value={form.number} onChange={(v) => setForm((f) => ({ ...f, number: v }))} error={errs.number} />
-          <TextInput label="Expiry (MM/YY)" inputMode="numeric" autoComplete="cc-exp" value={form.expiry} onChange={(e) => setForm({ ...form, expiry: expiry(e.target.value) })} error={errs.expiry} testId="ext-expiry" required />
-          <TextInput label="Nickname (optional)" value={form.nickname} maxLength={30} onChange={(e) => setForm({ ...form, nickname: e.target.value })} testId="ext-nickname" />
+          <TextInput label="Expiry (MM/YY)" inputMode="numeric" autoComplete="cc-exp" value={form.expiry} onChange={(e) => ((v) => setForm((prev) => ({ ...prev, expiry: expiry(v) })))(e.target.value)} error={errs.expiry} testId="ext-expiry" required />
+          <TextInput label="Nickname (optional)" value={form.nickname} maxLength={30} onChange={(e) => ((v) => setForm((prev) => ({ ...prev, nickname: v })))(e.target.value)} testId="ext-nickname" />
         </form>
       </Modal>
     </Card>

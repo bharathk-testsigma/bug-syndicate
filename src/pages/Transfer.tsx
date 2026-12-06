@@ -47,7 +47,7 @@ export function TransferPage() {
   const rawCents = parseAmount(form.amount || '0');
   const amountCents = isNaN(rawCents) || rawCents > 100_000_000_00 ? NaN : rawCents;
   const ownTargets = useMemo(() => accounts.filter((a) => a.id !== form.fromAccountId), [accounts, form.fromAccountId]);
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => { setForm({ ...form, [k]: e.target.value }); setErrors((x) => ({ ...x, [k]: '' })); };
+  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => { ((v) => setForm((prev) => ({ ...prev, [k]: v })))(e.target.value); setErrors((x) => ({ ...x, [k]: '' })); };
 
   function clientCheck() {
     const e: Record<string, string> = {};
@@ -214,13 +214,13 @@ export function TransferPage() {
           )}
 
           <div className="form-grid">
-            <TextInput label="Amount ($)" inputMode="decimal" placeholder="0.00" value={form.amount} onChange={set('amount')} error={errors.amount} id={`f${LOAD_SALT}-amount`} name={`f${LOAD_SALT}_amount`} testId="transfer-amount" required
+            <TextInput label="Amount ($)" inputMode="decimal" placeholder="0.00" value={form.amount} onChange={set('amount')} onPaste={(e) => { const raw = e.clipboardData.getData('text').trim(); const n = Number(raw); if (raw && Number.isFinite(n) && n > 0) { e.preventDefault(); setForm((f) => ({ ...f, amount: String(n) })); setErrors((x) => ({ ...x, amount: '' })); } }} error={errors.amount} id={`f${LOAD_SALT}-amount`} name={`f${LOAD_SALT}_amount`} testId="transfer-amount" required
               hint={toType === 'recipient' ? `Up to ${usd(user?.perTxnLimit ?? 500000)} per transfer and ${usd(user?.dailyLimit ?? 1000000)} a day.` : 'Moves instantly between your accounts.'} />
             <TextInput label="Note (optional)" value={form.remarks} onChange={set('remarks')} error={errors.remarks} maxLength={60} id={`f${LOAD_SALT}-note`} name={`f${LOAD_SALT}_note`} testId="transfer-note" hint={`${form.remarks.length}/50 characters`} />
           </div>
 
           {toType === 'recipient' && (
-            <RadioGroup label="Transfer type" name="mode" inline value={form.mode as 'Instant' | 'ACH'} onChange={(v) => setForm({ ...form, mode: v })} testId="transfer-mode"
+            <RadioGroup label="Transfer type" name="mode" inline value={form.mode as 'Instant' | 'ACH'} onChange={(v) => setForm((prev) => ({ ...prev, mode: v }))} testId="transfer-mode"
               options={[{ value: 'Instant', label: 'Instant', description: 'Arrives in seconds, any day' }, { value: 'ACH', label: 'Standard ACH', description: '1 to 3 business days' }]} />
           )}
 
