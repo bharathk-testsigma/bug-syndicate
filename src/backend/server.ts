@@ -465,7 +465,7 @@ function validateTransfer(c: Ctx, b: any) {
     if ((acct as Account).id === fromAcct.id) fail(400, 'SAME_ACCOUNT', 'Choose a different account to send to.', 'toAccountId');
     to = { kind: 'own', account: acct as Account };
   } else {
-    const ben = c.db.recipients.find((x) => x.id === b.recipientId && x.userId === u.id);
+    const ben = c.db.recipients.find((x) => x.id === b.recipientId && x.userId === u.id && !x.deletedAt);
     if (!ben) fail(400, 'REQUIRED', 'Choose who to send money to.', 'recipientId');
     to = { kind: 'recipient', recipient: ben };
   }
@@ -508,7 +508,7 @@ const confirmTransfer: Handler = (c) => {
     recipientId: v.to.kind === 'recipient' ? v.to.recipient.id : undefined,
   };
   if (outcome === 'failed') {
-    txn.failureReason = 'The bank could not complete this transfer.';
+    if (v.mode !== 'ACH') txn.failureReason = 'The bank could not complete this transfer.';
     txn.balanceAfter = v.from.balance;
     c.db.transactions.unshift(txn);
     notify(c.db, v.u.id, 'transaction', 'Transfer failed', `${usd(v.amount)} to ${counterparty} failed. No money left your account. Reference ${txn.id}.`, c.now);
@@ -532,7 +532,8 @@ const confirmTransfer: Handler = (c) => {
 const PAGE_SIZE = 50;
 const listBens: Handler = (c) => {
   const u = need(c);
-  return { recipients: c.db.recipients.filter((b) => b.userId === u.id).sort((a, b) => a.name.localeCompare(b.name)).slice(0, PAGE_SIZE) };
+  const mine = c.db.recipients.filter((b) => b.userId === u.id);
+  return { recipients: mine.filter((b) => !b.deletedAt).sort((a, b) => a.name.localeCompare(b.name)).slice(0, PAGE_SIZE), total: mine.length };
 };
 
 const lookupRouting: Handler = (_c, { code }) => {
@@ -549,7 +550,7 @@ const addBen: Handler = (c) => {
   if (acct !== confirm) fail(400, 'ACCOUNT_MISMATCH', 'The account numbers don’t match.', 'confirmAccountNumber');
   if (!validRouting(routing)) fail(400, 'INVALID_ROUTING', 'Enter a valid 9-digit routing number, like 112000134.', 'routing');
   if (nickname.length > 20) fail(400, 'NICKNAME_TOO_LONG', 'Keep the nickname to 20 characters or fewer.', 'nickname');
-  const dup = c.db.recipients.find((x) => x.userId === u.id && x.accountNumber === acct && x.routing === routing);
+  const dup = c.db.recipients.find((x) => x.userId === u.id && x.accountNumber === acct && x.routing === routing && !x.deletedAt);
   if (dup) fail(409, 'RECIPIENT_EXISTS', `You’ve already added this account as ${dup.name}.`, 'accountNumber');
   if (/^0+$/.test(acct)) fail(422, 'ACCOUNT_NOT_FOUND', 'We couldn’t find this account. Check the account and routing numbers.', 'accountNumber');
   if (c.db.accounts.some((a) => a.userId === u.id && a.number === acct)) fail(400, 'OWN_ACCOUNT', 'This is your own account. Use “Between my accounts” to move money.', 'accountNumber');
@@ -561,7 +562,7 @@ const addBen: Handler = (c) => {
 
 const startVerifyBen: Handler = (c, { id }) => {
   const u = need(c);
-  const ben = c.db.recipients.find((x) => x.id === id && x.userId === u.id);
+  const ben = c.db.recipients.find((x) => x.id === id && x.userId === u.id && !x.deletedAt);
   if (!ben) fail(404, 'RECIPIENT_NOT_FOUND', 'We couldn’t find that recipient.');
   if (ben!.verified) fail(409, 'ALREADY_VERIFIED', 'This recipient is already verified.');
   return { challenge: publicChallenge(createChallenge(c, 'recipient', u.id, { recipientId: id }, maskPhone(u.phone))) };
@@ -570,7 +571,7 @@ const startVerifyBen: Handler = (c, { id }) => {
 const verifyBen: Handler = (c) => {
   const u = need(c);
   const p = useChallenge(c, str(c.req.body?.challengeId), 'recipient', c.req.body?.code);
-  const ben = c.db.recipients.find((x) => x.id === p.recipientId && x.userId === u.id);
+  const ben = c.db.recipients.find((x) => x.id === p.recipientId && x.userId === u.id && !x.deletedAt);
   if (!ben) fail(404, 'RECIPIENT_NOT_FOUND', 'We couldn’t find that recipient.');
   ben!.verified = true;
   notify(c.db, u.id, 'security', 'Recipient verified', `${ben!.name} can now receive up to ${usd(u.perTxnLimit)} per transfer.`, c.now);
@@ -579,7 +580,7 @@ const verifyBen: Handler = (c) => {
 
 const updateBen: Handler = (c, { id }) => {
   const u = need(c);
-  const ben = c.db.recipients.find((x) => x.id === id && x.userId === u.id);
+  const ben = c.db.recipients.find((x) => x.id === id && x.userId === u.id && !x.deletedAt);
   if (!ben) fail(404, 'RECIPIENT_NOT_FOUND', 'We couldn’t find that recipient.');
   const nickname = str(c.req.body?.nickname);
   if (nickname.length > 20) fail(400, 'NICKNAME_TOO_LONG', 'Keep the nickname to 20 characters or fewer.', 'nickname');
@@ -589,9 +590,9 @@ const updateBen: Handler = (c, { id }) => {
 
 const deleteBen: Handler = (c, { id }) => {
   const u = need(c);
-  const ben = c.db.recipients.find((x) => x.id === id && x.userId === u.id);
+  const ben = c.db.recipients.find((x) => x.id === id && x.userId === u.id && !x.deletedAt);
   if (!ben) fail(404, 'RECIPIENT_NOT_FOUND', 'We couldn’t find that recipient.');
-  c.db.recipients = c.db.recipients.filter((x) => x.id !== id); c.dirty = true;
+  ben!.deletedAt = c.now; c.dirty = true;
   return { ok: true };
 };
 
@@ -933,9 +934,16 @@ const createTicket: Handler = (c) => {
   if (subject.length < 5 || subject.length > 100) fail(400, 'INVALID_SUBJECT', 'Write a subject between 5 and 100 characters.', 'subject');
   if (!['Account', 'Transfers', 'Cards', 'Bills', 'Other'].includes(category)) fail(400, 'REQUIRED', 'Choose a topic.', 'category');
   if (message.length < 10 || message.length > 2000) fail(400, 'INVALID_MESSAGE', 'Describe the problem in 10 to 2,000 characters.', 'message');
+  let reference: string | undefined; let found: Txn | undefined;
+  if (category === 'Transfers') {
+    reference = str(c.req.body?.reference).trim().toUpperCase();
+    if (!reference) fail(400, 'REQUIRED', 'Enter the transfer reference from your receipt.', 'reference');
+    found = c.db.transactions.find((t) => t.userId === u.id && t.id === reference && t.direction === 'debit' && (t.category === 'Transfer' || t.category === 'Own transfer'));
+    if (!found) fail(400, 'REFERENCE_NOT_FOUND', 'We couldn’t find a transfer with that reference. It starts with BGS and is on your receipt.', 'reference');
+  }
   const n = c.db.tickets.length + 1;
-  const t = { id: 'TKT-' + String(n).padStart(3, '0'), userId: u.id, subject, category, status: 'open' as const, createdAt: c.now, updatedAt: c.now,
-    messages: [{ from: 'user' as const, text: message, at: c.now }, { from: 'agent' as const, text: `Thanks, ${u.name.split(' ')[0]}. We’ve received your request and will reply within 1 working day. Your reference is TKT-${String(n).padStart(3, '0')}.`, at: c.now + 1000 }] };
+  const t = { id: 'TKT-' + String(n).padStart(3, '0'), userId: u.id, subject, category, reference, status: 'open' as const, createdAt: c.now, updatedAt: c.now,
+    messages: [{ from: 'user' as const, text: message, at: c.now }, { from: 'agent' as const, text: `Thanks, ${u.name.split(' ')[0]}. We’ve received your request and will reply within 1 working day. Your reference is TKT-${String(n).padStart(3, '0')}.${found ? ` We’re looking at transfer ${found.id}: ${usd(found.amount)} to ${found.counterparty.replace(/^To /, '')}, ${found.status === 'success' ? 'completed' : found.status}.` : ''}`, at: c.now + 1000 }] };
   c.db.tickets.push(t); c.dirty = true;
   notify(c.db, u.id, 'support', 'Support request received', `We’ll reply to “${subject}” within 1 working day.`, c.now);
   return { ticket: t };

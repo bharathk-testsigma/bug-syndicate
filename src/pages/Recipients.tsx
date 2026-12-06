@@ -16,7 +16,7 @@ export function RecipientsPage() {
   const toast = useToast();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { data, error, loading, reload } = useLoad(() => api<{ recipients: Recipient[] }>('GET', '/recipients'));
+  const { data, error, loading, reload } = useLoad(() => api<{ recipients: Recipient[]; total?: number }>('GET', '/recipients'));
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(params.get('add') === '1');
   const [form, setForm] = useState(blank);
@@ -99,7 +99,7 @@ export function RecipientsPage() {
 
   return (
     <>
-      <PageHeader title="Recipients" subtitle="People and accounts you can send money to." actions={<Button icon={UserPlus} onClick={() => setAdding(true)} testId="recipient-add">Add recipient</Button>} />
+      <PageHeader title="Recipients" subtitle={data?.total !== undefined ? <><span data-testid="recipients-count">{data.total} saved {data.total === 1 ? 'recipient' : 'recipients'}</span>. People and accounts you can send money to.</> : 'People and accounts you can send money to.'} actions={<Button icon={UserPlus} onClick={() => setAdding(true)} testId="recipient-add">Add recipient</Button>} />
       {error && <LoadError message={error.message} onRetry={reload} testId="recipients-error" />}
       <div className="stack">
         {(data?.recipients.length || 0) > 0 && <SearchField value={q} onChange={setQ} placeholder="Search by name, nickname or bank" testId="recipient-search" />}

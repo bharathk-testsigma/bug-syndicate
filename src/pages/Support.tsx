@@ -59,7 +59,7 @@ export function SupportPage() {
   const toast = useToast();
   const { data, error, loading, reload } = useLoad(() => api<{ tickets: Ticket[] }>('GET', '/tickets'));
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState({ subject: '', category: '', message: '' });
+  const [form, setForm] = useState({ subject: '', category: '', message: '', reference: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
@@ -98,6 +98,7 @@ export function SupportPage() {
                 <TextInput label="Subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} error={errors.subject} maxLength={100} testId="ticket-subject" required />
                 <Select label="Topic" placeholder="Choose a topic" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} error={errors.category} testId="ticket-category"
                   options={['Account', 'Transfers', 'Cards', 'Bills', 'Other'].map((c) => ({ value: c, label: c }))} />
+                {form.category === 'Transfers' && <TextInput label="Transfer reference" value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value.toUpperCase() })} error={errors.reference} hint="Starts with BGS. You’ll find it on your transfer receipt." maxLength={20} testId="ticket-reference" required />}
                 <div className="full"><TextArea label="What happened?" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} error={errors.message} maxLength={2000} hint={`${form.message.length}/2,000 characters. Don’t include your password or OTP.`} testId="ticket-message" required /></div>
               </div>
               <div className="row" style={{ justifyContent: 'flex-end' }}>

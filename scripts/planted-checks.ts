@@ -106,6 +106,30 @@ const cents = (n: number) => Math.round(n * 100);
   const n2 = (await call('GET', '/notifications')).data.notifications.length;
   check('D20 ACH transfer: no notification; Instant: one', n1 === n0 && n2 === n1 + 1, { n0, n1, n2 });
 
+  // B22: the recipients total still counts removed recipients
+  await login('avery@bugsyndicate.test');
+  const before22 = (await call('GET', '/recipients')).data;
+  await call('DELETE', `/recipients/${before22.recipients[before22.recipients.length - 1].id}`);
+  const after22 = (await call('GET', '/recipients')).data;
+  check('B22 total counts a removed recipient', after22.recipients.length === before22.recipients.length - 1 && after22.total === before22.total, { before: [before22.recipients.length, before22.total], after: [after22.recipients.length, after22.total] });
+
+  // B23: a declined ACH transfer carries no reason (Instant does)
+  const acct23 = (await call('GET', '/accounts')).data.accounts[0];
+  const rec23 = (await call('GET', '/recipients')).data.recipients[0];
+  const declined = async (mode: string) => {
+    const r = await call('POST', '/transfers', { fromAccountId: acct23.id, toType: 'recipient', recipientId: rec23.id, amount: '13', mode, confirmDuplicate: true });
+    const c = await call('POST', '/transfers/confirm', { challengeId: r.data.challenge.id, code: '123456' });
+    return c.error?.data?.txn;
+  };
+  const achTxn = await declined('ACH'); const instTxn = await declined('Instant');
+  check('B23 ACH decline has no reason; Instant has one', achTxn && !achTxn.failureReason && !!instTxn?.failureReason, { ach: achTxn?.failureReason, inst: instTxn?.failureReason });
+
+  // B25: a transfer question needs a real transfer reference
+  const noRef = await call('POST', '/tickets', { subject: 'Transfer question', category: 'Transfers', message: 'Where is my money going?' });
+  const badRef = await call('POST', '/tickets', { subject: 'Transfer question', category: 'Transfers', message: 'Where is my money going?', reference: 'BGS00000000' });
+  const goodRef = await call('POST', '/tickets', { subject: 'Transfer question', category: 'Transfers', message: 'Where is my money going?', reference: instTxn.id });
+  check('B25 reference required and checked; reply names the transfer', noRef.error?.field === 'reference' && badRef.error?.code === 'REFERENCE_NOT_FOUND' && goodRef.data?.ticket.messages[1].text.includes(instTxn.id), { noRef: noRef.error?.code, badRef: badRef.error?.code, good: goodRef.data?.ticket.messages[1].text });
+
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })();

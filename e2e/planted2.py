@@ -97,8 +97,9 @@ def r11(p):
         else: f.click(); p.keyboard.type(number, delay=0 if how == 'fast' else 140)
         p.wait_for_timeout(200)
         tid(p, 'ext-expiry-input').fill('1230')
-        tid(p, 'ext-submit').click(); p.wait_for_timeout(700)
-        ok = tid(p, f'ext-card-{last4}').count() == 1
+        tid(p, 'ext-submit').click()
+        try: expect(tid(p, f'ext-card-{last4}')).to_have_count(1, timeout=4000); ok = True
+        except AssertionError: ok = False
         if tid(p, 'ext-modal').count(): tid(p, 'ext-cancel').click()
         return ok
     assert attempt('fill', '4242424242424242', '4242'), 'fill failed'

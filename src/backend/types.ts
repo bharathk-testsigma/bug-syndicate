@@ -72,6 +72,7 @@ export interface Recipient {
   bank: string;
   verified: boolean;
   createdAt: number;
+  deletedAt?: number;
 }
 
 export interface CardLimits { daily: number; atm: number; online: boolean; international: boolean; contactless: boolean; }
@@ -134,6 +135,7 @@ export interface Ticket {
   userId: string;
   subject: string;
   category: string;
+  reference?: string;
   status: 'open' | 'in_progress' | 'resolved';
   createdAt: number;
   updatedAt: number;

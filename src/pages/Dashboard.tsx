@@ -34,6 +34,19 @@ function byDay(txns: Txn[]) {
   return groups;
 }
 
+// Home figures are kept for a couple of minutes so the page opens instantly.
+const HOME_TTL = 120_000;
+async function cachedDashboard(userId: string): Promise<Dash> {
+  const key = 'bs_home_' + userId;
+  try {
+    const hit = JSON.parse(sessionStorage.getItem(key) || 'null');
+    if (hit && Date.now() - hit.at < HOME_TTL) return hit.data as Dash;
+  } catch { /* storage blocked */ }
+  const data = await api<Dash>('GET', '/dashboard');
+  try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch { /* storage blocked */ }
+  return data;
+}
+
 export function DashboardPage() {
   const [gen, setGen] = useState(0);
   useEffect(() => {
@@ -47,7 +60,7 @@ export function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const loc = useLocation() as { state?: { welcome?: boolean } };
-  const { data, error, loading, reload } = useLoad(() => api<Dash>('GET', '/dashboard'));
+  const { data, error, loading, reload } = useLoad(() => cachedDashboard(user?.id || ''));
   const first = user?.name.split(' ')[0];
   const n = data?.accounts.length || 0;
 

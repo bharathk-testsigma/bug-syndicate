@@ -85,7 +85,8 @@ def p1b(page):
 
 @step('P5 Where it went shows a different total from money out')
 def p5(page):
-    page.goto(BASE + '#/')
+    page.evaluate("Object.keys(sessionStorage).filter(k => k.startsWith('bs_home_')).forEach(k => sessionStorage.removeItem(k))")
+    page.goto(BASE + '#/'); page.reload()
     expect(tid(page, 'spend-total')).to_be_visible(timeout=8000)
     out = money(page.locator('[data-testid="dashboard-hero"] .bob-num').nth(1).inner_text())
     spend = money(tid(page, 'spend-total').inner_text())
