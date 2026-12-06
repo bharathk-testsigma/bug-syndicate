@@ -302,6 +302,17 @@ def t_header_fits(page):
         assert not r['scrolls'] and not r['userOff'], f'header overflows at {w}px: {r}'
     page.set_viewport_size({'width': 1440, 'height': 900})
 
+@step('what\u2019s new: reachable signed out, lists releases, back to sign in')
+def t_whats_new(page):
+    page.goto(BASE + '#/login')
+    tid(page, 'login-whats-new-link').click()
+    expect(tid(page, 'whats-new-page')).to_be_visible(timeout=8000)
+    expect(tid(page, 'whats-new-release-1-0-0')).to_be_visible()
+    expect(tid(page, 'whats-new-1-1-0-retest')).to_contain_text('Opening deposit')
+    expect(tid(page, 'whats-new-github-1-1-0')).to_have_attribute('href', 'https://github.com/bharathk-testsigma/bank-of-bugs/releases/tag/v1.1.0')
+    tid(page, 'whats-new-back').click()
+    expect(tid(page, 'login-email-input')).to_be_visible(timeout=8000)
+
 @step('mobile layout: bottom nav and menu')
 def t_mobile(page):
     page.set_viewport_size({'width': 390, 'height': 844})
@@ -340,7 +351,7 @@ with sync_playwright() as p:
     login(page, 'nina@bugsyndicate.test')
     page.goto(BASE + '#/'); page.screenshot(path=SHOTS + 'nisha-empty.png', full_page=True)
     page.goto(BASE + '#/playground'); tid(page, 'pg-reset').click(); tid(page, 'pg-reset-confirm').click(); time.sleep(1)
-    t_register(page); t_header_fits(page); t_mobile(page); t_dark(page)
+    t_whats_new(page); t_register(page); t_header_fits(page); t_mobile(page); t_dark(page)
     browser.close()
 
 ok = sum(1 for r in results if r[1])

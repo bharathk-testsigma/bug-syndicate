@@ -143,7 +143,7 @@ export function DashboardPage() {
         </aside>
       </div>
       </>}
-      <p className="fineprint">Bug Syndicate is a simulated bank for testing. No real money moves. Need a clean slate? <Link to="/playground" data-testid="dashboard-playground-link">Reset everything in the playground</Link>.</p>
+      <p className="fineprint">Bug Syndicate is a simulated bank for testing. No real money moves. Need a clean slate? <Link to="/playground" data-testid="dashboard-playground-link">Reset everything in the playground</Link>. <Link to="/whats-new" data-testid="dashboard-whats-new-link">What’s new</Link>.</p>
     </div>
   );
 }

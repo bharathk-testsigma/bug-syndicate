@@ -50,6 +50,7 @@ export function PlaygroundPage() {
           <span className="bob-badge tone-info" data-testid="pg-transport">API: {transportMode() === 'remote' ? 'remote server (Postgres)' : transportMode() === 'sw' ? 'service worker (real HTTP)' : 'in-page'}</span></div>
         <div className="row">
           {user && <span className="small text-2" data-testid="pg-current-user">Signed in as {user.email}</span>}
+          <Link to="/whats-new" className="bob-btn bob-btn--secondary" data-testid="pg-whats-new">What’s new</Link>
           <Link to={user ? '/' : '/login'} className="bob-btn bob-btn--secondary" data-testid="pg-back">Back to the bank</Link>
         </div>
       </header>

@@ -67,7 +67,7 @@ function AuthFrame({ children, onPick }: { children: React.ReactNode; onPick?: (
                   </button>
                 ))}
               </div>
-              <p className="small text-2">Password <b className="bob-num">Test@1234</b>, verification code <b className="bob-num">123456</b>. Need failures on purpose? Use the <Link to="/playground" data-testid="login-playground-link">testing playground</Link>.</p>
+              <p className="small text-2">Password <b className="bob-num">Test@1234</b>, verification code <b className="bob-num">123456</b>. Need failures on purpose? Use the <Link to="/playground" data-testid="login-playground-link">testing playground</Link>. See <Link to="/whats-new" data-testid="login-whats-new-link">what’s new</Link>.</p>
             </section>
           )}
         </div>

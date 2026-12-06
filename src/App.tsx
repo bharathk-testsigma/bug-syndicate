@@ -1,3 +1,4 @@
+import { WhatsNewPage } from './pages/WhatsNew';
 import { useEffect } from 'react';
 import { HashRouter, Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './app/auth';
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="/register" element={<PublicOnly><RegisterPage /></PublicOnly>} />
             <Route path="/forgot-password" element={<PublicOnly><ForgotPasswordPage /></PublicOnly>} />
             <Route path="/playground" element={<PlaygroundPage />} />
+            <Route path="/whats-new" element={<WhatsNewPage />} />
             <Route element={<AppShell />}>
               <Route index element={<DashboardPage />} />
               <Route path="accounts" element={<AccountsPage />} />
