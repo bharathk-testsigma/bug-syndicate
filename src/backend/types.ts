@@ -184,7 +184,11 @@ export interface DB {
   sessions: Session[];
   config: PlaygroundConfig;
   log: LogEntry[];
+  cardEvents?: CardEvent[];
+  externalCards?: ExternalCard[];
 }
+export interface CardEvent { id: string; userId: string; cardId: string; at: number; text: string }
+export interface ExternalCard { id: string; userId: string; network: string; last4: string; expiry: string; holder: string; nickname: string; createdAt: number }
 
 export interface ApiRequest { method: string; path: string; query: Record<string, string>; body: any; token: string | null; }
 export interface ApiResponse { status: number; body: any; networkError?: boolean; }

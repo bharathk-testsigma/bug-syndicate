@@ -8,7 +8,7 @@ import { usd, maskAccount } from '../backend/money';
 import { Button, Column, EmptyState, PageHeader, Pagination, SearchField, Select, StatusBadge, Table, TextInput, useToast } from '../components/ui';
 import { downloadFile, LoadError, TxnDrawer } from './shared';
 
-type Page = { items: Txn[]; total: number; page: number; pageSize: number; categories: string[] };
+type Page = { items: Txn[]; total: number; page: number; pageSize: number; categories: string[] ; counts?: Record<'success' | 'pending' | 'failed' | 'reversed', number> };
 const KEYS = ['q', 'accountId', 'direction', 'status', 'category', 'from', 'to', 'sort', 'dir', 'page', 'pageSize'] as const;
 
 export function TransactionsPage() {
@@ -21,6 +21,7 @@ export function TransactionsPage() {
   const accts = useLoad(() => api<{ accounts: Account[] }>('GET', '/accounts'));
   const query = Object.fromEntries(KEYS.map((k) => [k, params.get(k) || undefined]));
   const { data, error, loading, reload } = useLoad(() => api<Page>('GET', '/transactions', undefined, { pageSize: 10, ...query }), [params.toString()]);
+  const counts = data?.counts;
 
   // Debounce the search box into the URL.
   useEffect(() => {
@@ -69,7 +70,7 @@ export function TransactionsPage() {
           <Select label="Type" value={get('direction')} onChange={(e) => update({ direction: e.target.value, page: '' })} testId="txn-filter-type"
             options={[{ value: '', label: 'All types' }, { value: 'credit', label: 'Money in' }, { value: 'debit', label: 'Money out' }]} />
           <Select label="Status" value={get('status')} onChange={(e) => update({ status: e.target.value, page: '' })} testId="txn-filter-status"
-            options={[{ value: '', label: 'Any status' }, { value: 'success', label: 'Success' }, { value: 'pending', label: 'Pending' }, { value: 'failed', label: 'Failed' }, { value: 'reversed', label: 'Reversed' }]} />
+            options={[{ value: '', label: 'Any status' }, ...(['success', 'pending', 'failed', 'reversed'] as const).map((v) => ({ value: v, label: `${{ success: 'Completed', pending: 'Pending', failed: 'Failed', reversed: 'Reversed' }[v]}${counts ? ` (${counts[v]})` : ''}` }))]} />
           <Select label="Category" value={get('category')} onChange={(e) => update({ category: e.target.value, page: '' })} testId="txn-filter-category"
             options={[{ value: '', label: 'All categories' }, ...(data?.categories || []).map((c) => ({ value: c, label: c }))]} />
         </div>

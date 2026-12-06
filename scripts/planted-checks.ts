@@ -77,6 +77,35 @@ const cents = (n: number) => Math.round(n * 100);
   const a8 = (await call('GET', '/accounts')).data.accounts[0].balance;
   check('P8 retrying failed payments also charges a paid one again', bulk.data?.paid >= 1 && b8 - a8 >= cents(20), { bulk: bulk.data, d: b8 - a8 });
 
+  // D18: freezing a card leaves no trace in its activity; other changes do
+  await login('avery@bugsyndicate.test');
+  const card = (await call('GET', '/cards')).data.cards.find((x: any) => x.status === 'active');
+  await call('POST', `/cards/${card.id}/freeze`);
+  await call('POST', `/cards/${card.id}/unfreeze`);
+  await call('PUT', `/cards/${card.id}/limits`, { ...card.limits, daily: card.limits.daily - 10000 });
+  const ev = (await call('GET', `/cards/${card.id}/activity`)).data.events.map((e: any) => e.text);
+  const notes = (await call('GET', '/notifications')).data.notifications.map((n: any) => n.title);
+  check('D18 freeze/unfreeze missing from card activity (but notified)', ev.some((t: string) => t.startsWith('Limits changed')) && !ev.some((t: string) => /froze|frozen|unfroze/i.test(t)) && notes.includes('Card frozen'), { ev, notes: notes.slice(0, 4) });
+
+  // D19: the Completed count includes reversed transfers
+  await login('owen@bugsyndicate.test');
+  const all = (await call('GET', '/transactions', undefined, { pageSize: '100' })).data;
+  const realDone = (await call('GET', '/transactions', undefined, { status: 'success', pageSize: '100' })).data.total;
+  check('D19 Completed count = completed + reversed', all.counts.reversed > 0 && all.counts.success === realDone + all.counts.reversed, { counts: all.counts, realDone });
+
+  // D20: Standard ACH transfers get no notification
+  await login('avery@bugsyndicate.test');
+  const acct20 = (await call('GET', '/accounts')).data.accounts[0];
+  const rec20 = (await call('GET', '/recipients')).data.recipients[1];
+  const n0 = (await call('GET', '/notifications')).data.notifications.length;
+  let r20 = await call('POST', '/transfers', { fromAccountId: acct20.id, toType: 'recipient', recipientId: rec20.id, amount: '12.34', mode: 'ACH' });
+  await call('POST', '/transfers/confirm', { challengeId: r20.data.challenge.id, code: '123456' });
+  const n1 = (await call('GET', '/notifications')).data.notifications.length;
+  r20 = await call('POST', '/transfers', { fromAccountId: acct20.id, toType: 'recipient', recipientId: rec20.id, amount: '12.56', mode: 'Instant' });
+  await call('POST', '/transfers/confirm', { challengeId: r20.data.challenge.id, code: '123456' });
+  const n2 = (await call('GET', '/notifications')).data.notifications.length;
+  check('D20 ACH transfer: no notification; Instant: one', n1 === n0 && n2 === n1 + 1, { n0, n1, n2 });
+
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })();

@@ -373,8 +373,9 @@ export function SearchField({ value, onChange, placeholder, label, loading, test
 }
 
 /* ---------------- OTP ---------------- */
-export function OtpInput({ length = 6, value, onChange, onComplete, error, disabled, testId = 'otp', autoFocus }: { length?: number; value: string; onChange: (v: string) => void; onComplete?: (v: string) => void; error?: boolean; disabled?: boolean; testId?: string; autoFocus?: boolean }) {
+export function OtpInput({ length = 6, value, onChange, onComplete, error, disabled, testId = 'otp', autoFocus, paced }: { length?: number; value: string; onChange: (v: string) => void; onComplete?: (v: string) => void; error?: boolean; disabled?: boolean; testId?: string; autoFocus?: boolean; paced?: boolean }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const lastKey = useRef(0);
   useEffect(() => { if (autoFocus) refs.current[0]?.focus(); }, [autoFocus]);
   const set = (next: string) => {
     const clean = next.replace(/\D/g, '').slice(0, length);
@@ -391,7 +392,7 @@ export function OtpInput({ length = 6, value, onChange, onComplete, error, disab
           inputMode="numeric"
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
           maxLength={i === 0 ? length * 3 : 1}
-          onPaste={(e) => { const d = e.clipboardData.getData('text').replace(/\D/g, ''); if (d) { e.preventDefault(); set(d); refs.current[Math.min(d.length, length - 1)]?.focus(); } }}
+          onPaste={(e) => { const d = (paced ? e.clipboardData.getData('text').slice(0, 1) : e.clipboardData.getData('text')).replace(/\D/g, ''); if (d) { e.preventDefault(); set(d); refs.current[Math.min(d.length, length - 1)]?.focus(); } }}
           aria-label={`Digit ${i + 1} of ${length}`}
           aria-invalid={error || undefined}
           disabled={disabled}
@@ -399,8 +400,13 @@ export function OtpInput({ length = 6, value, onChange, onComplete, error, disab
           data-testid={`${testId}-${i}`}
           onFocus={(e) => e.target.select()}
           onChange={(e) => {
-            const d = e.target.value.replace(/\D/g, '');
+            let d = e.target.value.replace(/\D/g, '');
             if (!d) { set(value.slice(0, i) + value.slice(i + 1)); return; }
+            if (paced) { // each box takes one digit at a time, at typing speed
+              const t = performance.now(); const quickKey = t - lastKey.current < 60; lastKey.current = t;
+              if (quickKey) return;
+              d = d.slice(0, 1);
+            }
             if (d.length > 1) { set((value.slice(0, i) + d).slice(0, length)); refs.current[Math.min(i + d.length, length - 1)]?.focus(); return; }
             const at = Math.min(i, value.length); // codes fill left to right, so a digit typed in a later empty box lands in the next free one
             const next = (value.slice(0, at) + d + value.slice(at + 1)).slice(0, length);

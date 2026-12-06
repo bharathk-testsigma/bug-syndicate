@@ -80,7 +80,7 @@ export function ProfilePage() {
         </div>}
       </Modal>
       {challenge && contact && (
-        <OtpModal open title="Confirm the change" challenge={challenge} testId="contact-otp" confirmLabel="Confirm change"
+        <OtpModal open title="Confirm the change" challenge={challenge} testId="contact-otp" confirmLabel="Confirm change" paced
           onVerify={async (code) => {
             const r = await api<{ user: PublicUser }>('POST', '/me/contact/verify', { challengeId: challenge.id, code });
             setUser(r.user); toast({ tone: 'success', title: contact.field === 'email' ? 'Email updated' : 'Mobile number updated', message: `Now ${contact.field === 'email' ? maskEmail(r.user.email) : maskPhone(r.user.phone)}.` });

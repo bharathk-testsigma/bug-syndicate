@@ -15,6 +15,7 @@ import { downloadFile } from './shared';
 type Review = { amount: number; fee: number; from: { name: string; number: string; balance: number }; to: { name: string; detail: string; bank: string }; remarks: string; mode: string };
 type Stage = 'details' | 'review' | 'result';
 
+const LOAD_SALT = Math.random().toString(36).slice(2, 8);
 export function TransferPage() {
   useDocumentTitle('Send money');
   const { refresh, user } = useAuth();
@@ -188,8 +189,8 @@ export function TransferPage() {
       {formError && <div style={{ marginBottom: 16 }}><Alert tone="error" testId="transfer-error" onDismiss={() => setFormError(null)}>{formError}</Alert></div>}
       <div className="transfer-grid">
       <Card testId="transfer-form-card">
-        <form className="stack-lg" onSubmit={(e) => { e.preventDefault(); prepare(); }} noValidate data-testid="transfer-form">
-          <Select label="From" value={form.fromAccountId} onChange={set('fromAccountId')} error={errors.fromAccountId} testId="transfer-from" required
+        <form className={`stack-lg tf-${LOAD_SALT}`} id={`tf-${LOAD_SALT}`} onSubmit={(e) => { e.preventDefault(); prepare(); }} noValidate data-testid="transfer-form">
+          <Select label="From" value={form.fromAccountId} onChange={set('fromAccountId')} error={errors.fromAccountId} id={`f${LOAD_SALT}-from`} name={`f${LOAD_SALT}_from`} testId="transfer-from" required
             options={accounts.map((a) => ({ value: a.id, label: `${a.name} ${maskAccount(a.number)}, ${usd(a.balance)}` }))}
             hint={from ? `Available balance: ${usd(from.balance)}` : undefined} />
 
@@ -201,21 +202,21 @@ export function TransferPage() {
               <EmptyState icon={UserPlus} title="No recipients yet" message="Add someone before you send them money." actions={<Button onClick={() => navigate('/recipients?add=1')} testId="transfer-add-recipient-empty">Add a recipient</Button>} testId="transfer-no-recipients" />
             ) : (
               <div className="stack" style={{ gap: 8 }}>
-                <Select label="Recipient" placeholder="Choose a recipient" value={form.recipientId} onChange={set('recipientId')} error={errors.recipientId} testId="transfer-recipient" required
+                <Select label="Recipient" placeholder="Choose a recipient" value={form.recipientId} onChange={set('recipientId')} error={errors.recipientId} id={`f${LOAD_SALT}-recipient`} name={`f${LOAD_SALT}_recipient`} testId="transfer-recipient" required
                   options={recipients.map((b) => ({ value: b.id, label: `${b.name}${b.nickname ? ` (${b.nickname})` : ''}, ${b.bank} ${maskAccount(b.accountNumber)}${b.verified ? '' : ', unverified'}` }))} />
                 {ben && !ben.verified && <Alert tone="warning" testId="transfer-unverified-warning">{ben.name} isn&rsquo;t verified yet, so you can send up to $1,000.00. <Link to="/recipients">Verify them</Link> to send more.</Alert>}
                 <Link to="/recipients?add=1" data-testid="transfer-add-recipient">Add a recipient</Link>
               </div>
             )
           ) : (
-            <Select label="To account" placeholder="Choose an account" value={form.toAccountId} onChange={set('toAccountId')} error={errors.toAccountId} testId="transfer-to-account" required
+            <Select label="To account" placeholder="Choose an account" value={form.toAccountId} onChange={set('toAccountId')} error={errors.toAccountId} id={`f${LOAD_SALT}-to-account`} name={`f${LOAD_SALT}_to-account`} testId="transfer-to-account" required
               options={ownTargets.map((a) => ({ value: a.id, label: `${a.name} ${maskAccount(a.number)}, ${usd(a.balance)}` }))} />
           )}
 
           <div className="form-grid">
-            <TextInput label="Amount ($)" inputMode="decimal" placeholder="0.00" value={form.amount} onChange={set('amount')} error={errors.amount} testId="transfer-amount" required
+            <TextInput label="Amount ($)" inputMode="decimal" placeholder="0.00" value={form.amount} onChange={set('amount')} error={errors.amount} id={`f${LOAD_SALT}-amount`} name={`f${LOAD_SALT}_amount`} testId="transfer-amount" required
               hint={toType === 'recipient' ? `Up to ${usd(user?.perTxnLimit ?? 500000)} per transfer and ${usd(user?.dailyLimit ?? 1000000)} a day.` : 'Moves instantly between your accounts.'} />
-            <TextInput label="Note (optional)" value={form.remarks} onChange={set('remarks')} error={errors.remarks} maxLength={60} testId="transfer-note" hint={`${form.remarks.length}/50 characters`} />
+            <TextInput label="Note (optional)" value={form.remarks} onChange={set('remarks')} error={errors.remarks} maxLength={60} id={`f${LOAD_SALT}-note`} name={`f${LOAD_SALT}_note`} testId="transfer-note" hint={`${form.remarks.length}/50 characters`} />
           </div>
 
           {toType === 'recipient' && (

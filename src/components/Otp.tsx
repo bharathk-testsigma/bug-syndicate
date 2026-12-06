@@ -22,9 +22,11 @@ interface OtpProps {
   autoFocus?: boolean;
   /** Wait for the confirm button (no auto-submit) and keep it live while the request runs. */
   quick?: boolean;
+  /** One digit at a time, at typing speed. */
+  paced?: boolean;
 }
 
-export function OtpPanel({ challenge: initial, onVerify, onAbort, onCancel, confirmLabel = 'Verify', testId = 'otp', autoFocus = true, quick = false }: OtpProps) {
+export function OtpPanel({ challenge: initial, onVerify, onAbort, onCancel, confirmLabel = 'Verify', testId = 'otp', autoFocus = true, quick = false, paced = false }: OtpProps) {
   const [challenge, setChallenge] = useState(initial);
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +76,7 @@ export function OtpPanel({ challenge: initial, onVerify, onAbort, onCancel, conf
       <div className="demo-creds" data-testid={testId + '-demo-hint'}>
         Demo codes: <code>123456</code> works, <code>000000</code> is always expired, any other code is wrong.
       </div>
-      <OtpInput value={code} onChange={(v) => { setCode(v); setError(null); }} onComplete={(v) => { if (!quick) submit(v); }} error={!!error} disabled={busy} testId={testId} autoFocus={autoFocus} />
+      <OtpInput value={code} onChange={(v) => { setCode(v); setError(null); }} onComplete={(v) => { if (!quick) submit(v); }} error={!!error} disabled={busy} testId={testId} autoFocus={autoFocus} paced={paced} />
       {error && <Alert tone="error" testId={testId + '-error'}>{error}</Alert>}
       {info && <Alert tone="info" testId={testId + '-info'}>{info}</Alert>}
       <div className="row-between small text-2">

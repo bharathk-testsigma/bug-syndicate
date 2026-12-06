@@ -6,6 +6,22 @@ import './styles/tokens.css';
 import './styles/components.css';
 import './styles/app.css';
 import './styles/check-window.css';
+import './styles/compact.css';
+// Open in the layout the last session used (like a browser restoring its window); a resize settles it.
+try {
+  const LAST = 'bs_last_width';
+  const last = Number(localStorage.getItem(LAST));
+  if (last && last <= 900 && window.innerWidth > 900) {
+    document.documentElement.classList.add('compact');
+    const settle = () => { document.documentElement.classList.remove('compact'); window.removeEventListener('resize', settle); };
+    window.addEventListener('resize', settle);
+  }
+  let t = 0;
+  const save = () => { try { localStorage.setItem(LAST, String(window.innerWidth)); } catch { /* storage blocked */ } };
+  window.addEventListener('resize', () => { clearTimeout(t); t = window.setTimeout(save, 400); });
+  window.addEventListener('pagehide', save);
+  setTimeout(save, 1500);
+} catch { /* storage blocked */ }
 
 async function boot() {
   await initTransport();

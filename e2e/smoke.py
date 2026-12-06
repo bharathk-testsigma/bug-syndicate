@@ -313,6 +313,15 @@ def t_whats_new(page):
     tid(page, 'whats-new-back').click()
     expect(tid(page, 'login-email-input')).to_be_visible(timeout=8000)
 
+@step('dropdowns open above drawers (add biller category)')
+def t_drawer_dropdown(page):
+    page.goto(BASE + '#/bills'); tid(page, 'biller-add').click()
+    tid(page, 'biller-category-input').click()
+    tid(page, 'biller-category-listbox').get_by_role('option', name='Water').click(timeout=5000)
+    expect(tid(page, 'biller-category-input')).to_have_attribute('data-value', 'water')
+    expect(tid(page, 'biller-frame')).to_be_visible()
+    tid(page, 'biller-form-cancel').click()
+
 @step('mobile layout: bottom nav and menu')
 def t_mobile(page):
     page.set_viewport_size({'width': 390, 'height': 844})
@@ -346,7 +355,7 @@ with sync_playwright() as p:
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     t_reset(page); t_login_empty(page); t_wrong_pw(page); t_locked(page); t_login(page)
     t_transfer(page); t_dup(page); t_limits(page); t_fail(page); t_own(page)
-    t_txns(page); t_ben(page); t_cards(page); t_bills(page); t_statements(page); t_support(page)
+    t_txns(page); t_ben(page); t_cards(page); t_bills(page); t_drawer_dropdown(page); t_statements(page); t_support(page)
     t_network(page); t_session(page)
     login(page, 'nina@bugsyndicate.test')
     page.goto(BASE + '#/'); page.screenshot(path=SHOTS + 'nisha-empty.png', full_page=True)

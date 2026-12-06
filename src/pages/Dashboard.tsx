@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../app/auth';
@@ -34,6 +35,14 @@ function byDay(txns: Txn[]) {
 }
 
 export function DashboardPage() {
+  const [gen, setGen] = useState(0);
+  useEffect(() => {
+    let fresh = false;
+    try { fresh = sessionStorage.getItem('bs_fresh') === '1'; sessionStorage.removeItem('bs_fresh'); } catch { /* storage blocked */ }
+    if (!fresh) return;
+    const t = setTimeout(() => setGen((g) => g + 1), 700); // session settings arrive just after sign-in
+    return () => clearTimeout(t);
+  }, []);
   useDocumentTitle('Home');
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -43,7 +52,7 @@ export function DashboardPage() {
   const n = data?.accounts.length || 0;
 
   return (
-    <div className="home">
+    <div className="home" key={gen}>
       {loc.state?.welcome && <Alert tone="success" title="Your account is open" testId="welcome-alert">Welcome to Bug Syndicate, {first}. Your checking account and debit card are ready.</Alert>}
       {error && <Alert tone="error" title="We couldn’t load your accounts" actions={[{ label: 'Try again', onClick: () => reload(), testId: 'dashboard-retry' }]} testId="dashboard-error">{error.message}</Alert>}
 

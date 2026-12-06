@@ -1,3 +1,4 @@
+import { BillerDirectoryPage, IdSignInPage } from './pages/Embedded';
 import { WhatsNewPage } from './pages/WhatsNew';
 import { useEffect } from 'react';
 import { HashRouter, Link, Route, Routes, useNavigate } from 'react-router-dom';
@@ -45,6 +46,8 @@ export default function App() {
             <Route path="/forgot-password" element={<PublicOnly><ForgotPasswordPage /></PublicOnly>} />
             <Route path="/playground" element={<PlaygroundPage />} />
             <Route path="/whats-new" element={<WhatsNewPage />} />
+            <Route path="/id" element={<IdSignInPage />} />
+            <Route path="/embed/billers" element={<BillerDirectoryPage />} />
             <Route element={<AppShell />}>
               <Route index element={<DashboardPage />} />
               <Route path="accounts" element={<AccountsPage />} />

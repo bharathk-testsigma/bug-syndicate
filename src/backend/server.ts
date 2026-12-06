@@ -422,7 +422,9 @@ const listTxns: Handler = (c) => {
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const page = Math.min(pages, Math.max(1, parseInt(c.req.query.page || '1', 10) || 1));
   const categories = [...new Set(c.db.transactions.filter((t) => t.userId === c.user!.id).map((t) => t.category))].sort();
-  return { items: rows.slice((page - 1) * pageSize, page * pageSize), total: rows.length, page, pageSize, categories };
+  const anyStatus = queryTxns({ ...c, req: { ...c.req, query: { ...c.req.query, status: '' } } } as Ctx);
+  const counts = { success: anyStatus.filter((t) => t.status === 'success' || t.status === 'reversed').length, pending: anyStatus.filter((t) => t.status === 'pending').length, failed: anyStatus.filter((t) => t.status === 'failed').length, reversed: anyStatus.filter((t) => t.status === 'reversed').length };
+  return { items: rows.slice((page - 1) * pageSize, page * pageSize), total: rows.length, page, pageSize, categories, counts };
 };
 
 const exportTxns: Handler = (c) => ({ items: queryTxns(c) });
@@ -521,7 +523,7 @@ const confirmTransfer: Handler = (c) => {
     v.to.account.balance += v.amount;
     c.db.transactions.unshift({ id: newRef(c.db), userId: v.u.id, accountId: v.to.account.id, direction: 'credit', amount: v.amount, counterparty: `${v.from.name} ${maskAccount(v.from.number)}`, category: 'Own transfer', method: 'Internal', status: 'success', remarks: v.remarks, createdAt: c.now, balanceAfter: v.to.account.balance });
   }
-  notify(c.db, v.u.id, 'transaction', outcome === 'pending' ? 'Transfer is processing' : 'Money sent', outcome === 'pending' ? `${usd(v.amount)} to ${counterparty} is processing. We’ll let you know when it completes. Reference ${txn.id}.` : `${usd(v.amount)} sent to ${counterparty}. Reference ${txn.id}.`, c.now);
+  if (v.to.kind === 'own' || v.mode !== 'ACH') notify(c.db, v.u.id, 'transaction', outcome === 'pending' ? 'Transfer is processing' : 'Money sent', outcome === 'pending' ? `${usd(v.amount)} to ${counterparty} is processing. We’ll let you know when it completes. Reference ${txn.id}.` : `${usd(v.amount)} sent to ${counterparty}. Reference ${txn.id}.`, c.now);
   return { txn, balance: v.from.balance };
 };
 
@@ -624,6 +626,36 @@ const unfreezeCard: Handler = (c, { id }) => {
   notify(c.db, card.userId, 'card', 'Card unfrozen', `Your ${card.network} card ending ${card.number.slice(-4)} works again.`, c.now);
   return { card: publicCard(card) };
 };
+function cardEvent(c: Ctx, card: Card, text: string) {
+  (c.db.cardEvents ||= []).unshift({ id: newRef(c.db).replace('BGS', 'CEV'), userId: card.userId, cardId: card.id, at: c.now, text });
+  c.dirty = true;
+}
+const cardActivity: Handler = (c, { id }) => {
+  const card = ownCard(c, id);
+  return { events: (c.db.cardEvents || []).filter((e) => e.cardId === card.id).slice(0, 20) };
+};
+const luhnOk = (d: string) => { let s = 0; for (let i = 0; i < d.length; i++) { let n = +d[d.length - 1 - i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } s += n; } return s % 10 === 0; };
+const listExternal: Handler = (c) => { const u = need(c); return { cards: (c.db.externalCards || []).filter((x) => x.userId === u.id) }; };
+const addExternal: Handler = (c) => {
+  const u = need(c); const b = c.req.body || {};
+  const digits = str(b.number).replace(/\D/g, '');
+  const holder = str(b.holder).trim();
+  const expiry = str(b.expiry).trim();
+  if (!holder) fail(400, 'REQUIRED', 'Enter the name on the card.', 'holder');
+  if (digits.length !== 16) fail(400, 'CARD_NUMBER', 'Enter all 16 digits of the card number.', 'number');
+  if (!luhnOk(digits)) fail(400, 'CARD_NUMBER', 'This card number isn’t valid. Check it and try again.', 'number');
+  const m = /^(\d{2})\/(\d{2})$/.exec(expiry);
+  const now = new Date(c.now);
+  if (!m || +m[1] < 1 || +m[1] > 12) fail(400, 'EXPIRY', 'Enter the expiry date as MM/YY.', 'expiry');
+  const exp = new Date(2000 + +m![2], +m![1], 0, 23, 59);
+  if (exp.getTime() < now.getTime()) fail(400, 'EXPIRY', 'This card has expired.', 'expiry');
+  const list = (c.db.externalCards ||= []);
+  if (list.some((x) => x.userId === u.id && x.last4 === digits.slice(-4) && x.expiry === expiry)) fail(409, 'DUPLICATE', 'You’ve already added this card.', 'number');
+  const card = { id: newRef(c.db).replace('BGS', 'EXT'), userId: u.id, network: digits[0] === '4' ? 'Visa' : digits[0] === '5' ? 'Mastercard' : digits[0] === '3' ? 'Amex' : 'Card', last4: digits.slice(-4), expiry, holder, nickname: str(b.nickname).trim().slice(0, 30), createdAt: c.now };
+  list.push(card); c.dirty = true;
+  return { card };
+};
+
 const updateLimits: Handler = (c, { id }) => {
   const card = ownCard(c, id); cardGuard(card);
   const b = c.req.body || {};
@@ -632,7 +664,10 @@ const updateLimits: Handler = (c, { id }) => {
   if (!Number.isInteger(daily) || daily < 0 || daily > maxDaily) fail(400, 'LIMIT_RANGE', `Set a daily limit between $0 and ${usd(maxDaily)}.`, 'daily');
   if (!Number.isInteger(atm) || atm < 0 || atm > r(2000) || atm % r(20) !== 0) fail(400, 'LIMIT_RANGE', 'Set an ATM limit between $0 and $2,000.00, in steps of $20.', 'atm');
   if (atm > daily) fail(400, 'ATM_OVER_DAILY', 'The ATM limit can’t be more than the daily limit.', 'atm');
+  const before = card.limits;
   card.limits = { daily, atm, online: !!b.online, international: !!b.international, contactless: !!b.contactless };
+  if (before.daily !== daily || before.atm !== atm) cardEvent(c, card, `Limits changed: daily ${usd(daily)}, ATM ${usd(atm)}`);
+  for (const k of ['online', 'international', 'contactless'] as const) if (before[k] !== card.limits[k]) cardEvent(c, card, `${k === 'online' ? 'Online payments' : k === 'international' ? 'International use' : 'Contactless payments'} turned ${card.limits[k] ? 'on' : 'off'}`);
   c.dirty = true;
   return { card: publicCard(card) };
 };
@@ -643,6 +678,7 @@ const revealStart: Handler = (c, { id }) => {
 const revealVerify: Handler = (c) => {
   const p = useChallenge(c, str(c.req.body?.challengeId), 'reveal-card', c.req.body?.code);
   const card = ownCard(c, p.cardId);
+  cardEvent(c, card, 'Card details viewed');
   return { number: card.number, cvv: card.cvv, expiry: card.expiry, holder: card.holder };
 };
 const reportCard: Handler = (c, { id }) => {
@@ -656,6 +692,8 @@ const reportCard: Handler = (c, { id }) => {
   digits = luhnComplete(digits);
   const fresh: Card = { ...card, id: newId(c.db, 'card'), number: digits, cvv: String(100 + (c.db.seq % 900)), status: 'active', expiry: `${String(exp.getMonth() + 1).padStart(2, '0')}/${String(exp.getFullYear()).slice(2)}` };
   card.replacedBy = fresh.id;
+  cardEvent(c, card, `Reported ${reason} and blocked; replaced by card ending ${fresh.number.slice(-4)}`);
+  cardEvent(c, fresh, `Issued to replace card ending ${card.number.slice(-4)}`);
   c.db.cards.push(fresh); c.dirty = true;
   notify(c.db, card.userId, 'card', 'Card blocked and replaced', `We blocked your card ending ${card.number.slice(-4)} (${reason}). Your new card ending ${digits.slice(-4)} is ready to use online and will arrive in 5 to 7 days.`, c.now);
   return { blocked: publicCard(card), replacement: publicCard(fresh) };
@@ -1064,6 +1102,9 @@ route('DELETE', '/recipients/:id', deleteBen);
 route('GET', '/routing/:code', lookupRouting);
 route('GET', '/cards', listCards);
 route('POST', '/cards/reveal/verify', revealVerify);
+route('GET', '/cards/external', listExternal);
+route('POST', '/cards/external', addExternal);
+route('GET', '/cards/:id/activity', cardActivity);
 route('POST', '/cards/:id/freeze', freezeCard);
 route('POST', '/cards/:id/unfreeze', unfreezeCard);
 route('PUT', '/cards/:id/limits', updateLimits);

@@ -8,6 +8,7 @@ import { LogoMark } from '../components/Logo';
 import { OtpModal } from '../components/Otp';
 import { Alert, Button, Card, EmptyState, Modal, PageHeader, RadioGroup, Skeleton, StatusBadge, Switch, useToast } from '../components/ui';
 import { LoadError } from './shared';
+import { CardActivity, ExternalCards } from './CardsExtras';
 
 function CardVisual({ c, revealed }: { c: PublicCard; revealed?: { number: string; cvv: string } | null }) {
   const num = revealed ? revealed.number.replace(/(\d{4})(?=\d)/g, '$1 ') : `•••• •••• •••• ${c.last4}`;
@@ -153,6 +154,11 @@ export function CardsPage() {
             </div>
           )}
         </Card>
+      </div>
+
+      <div className="grid-12" style={{ marginTop: 24 }}>
+        <div className="span-5"><CardActivity cardId={card.id} version={data} /></div>
+        <div className="span-7"><ExternalCards /></div>
       </div>
 
       <Modal open={freezeOpen} destructive title="Freeze this card?" onClose={() => setFreezeOpen(false)} testId="freeze-modal"

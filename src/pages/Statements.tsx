@@ -15,6 +15,7 @@ const monthLabel = (m: string) => new Date(m + '-01T00:00:00').toLocaleDateStrin
 const plain = (p: number) => (p / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function toPdf(s: Statement) {
+  const listed = s.rows.filter((t) => t.category !== 'Refund');
   const pad = (v: string, n: number) => (v.length > n ? v.slice(0, n - 1) + '.' : v).padEnd(n);
   const lines = [
     'BUG SYNDICATE - ACCOUNT STATEMENT', 'Simulated bank for testing. Not a real statement.', '',
@@ -23,7 +24,7 @@ function toPdf(s: Statement) {
     `Opening balance: USD ${plain(s.opening)}`, `Money in       : USD ${plain(s.totalIn)}`, `Money out      : USD ${plain(s.totalOut)}`, `Closing balance: USD ${plain(s.closing)}`, '',
     '**' + pad('Date', 12) + pad('Description', 32) + pad('Reference', 13) + pad('Status', 10) + 'Amount (USD)'.padStart(15),
     '-'.repeat(84),
-    ...(s.rows.length ? s.rows.map((t) => pad(new Date(t.createdAt).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }), 12) + pad(t.counterparty, 32) + pad(t.id, 13) + pad(t.status, 10) + ((t.direction === 'credit' ? '+' : '-') + plain(t.amount)).padStart(15)) : ['No transactions in this period.']),
+    ...(listed.length ? listed.map((t) => pad(new Date(t.createdAt).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }), 12) + pad(t.counterparty, 32) + pad(t.id, 13) + pad(t.status, 10) + ((t.direction === 'credit' ? '+' : '-') + plain(t.amount)).padStart(15)) : ['No transactions in this period.']),
     '-'.repeat(84), '', `Generated ${new Date(s.generatedAt).toLocaleString('en-US')}`,
   ];
   return textPdf(lines, { title: `Statement ${s.month} ${maskAccount(s.account.number)}` });

@@ -8,6 +8,7 @@ import type { PublicChallenge, PublicUser } from '../backend/types';
 import { LogoMark, Wordmark } from '../components/Logo';
 import { OtpPanel } from '../components/Otp';
 import { Alert, Button, Checkbox, PasswordInput, TextInput } from '../components/ui';
+import { ID_MESSAGE } from './Embedded';
 
 const TEST_USERS = [
   { id: 'avery', email: 'avery@bugsyndicate.test', name: 'Avery', role: 'Everyday' },
@@ -77,12 +78,18 @@ function AuthFrame({ children, onPick }: { children: React.ReactNode; onPick?: (
 }
 
 /* ---------------------------------------------------------------- Login */
+/** After a sign-in, Home finishes setting up the session; the sign-in page also keeps the last email handy. */
+export function freshSignIn(email: string) {
+  try { sessionStorage.setItem('bs_fresh', '1'); localStorage.setItem('bs_last_email', email); } catch { /* storage blocked */ }
+}
+export const lastEmail = () => { try { return localStorage.getItem('bs_last_email') || ''; } catch { return ''; } };
+
 export function LoginPage() {
   useDocumentTitle('Sign in');
   const { signIn, notice, setNotice } = useAuth();
   const navigate = useNavigate();
   const loc = useLocation() as { state?: { from?: string; message?: string; email?: string } };
-  const [email, setEmail] = useState(loc.state?.email || '');
+  const [email, setEmail] = useState(loc.state?.email || lastEmail());
   const [password, setPassword] = useState(loc.state?.email ? 'Test@1234' : '');
   const pickUser = (e: string) => { setEmail(e); setPassword('Test@1234'); setErrors({}); setFormError(null); };
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -91,6 +98,19 @@ export function LoginPage() {
   const [challenge, setChallenge] = useState<PublicChallenge | null>(null);
   const [msg] = useState(loc.state?.message || notice);
   useEffect(() => () => setNotice(null), [setNotice]);
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== location.origin || e.data?.type !== ID_MESSAGE) return;
+      signIn(e.data.token, e.data.user); freshSignIn(e.data.user.email);
+      navigate(loc.state?.from || '/', { replace: true });
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const openId = () => {
+    const w = window.open(location.pathname + location.search + '#/id', 'bug-syndicate-id', 'popup,width=480,height=700');
+    if (!w) setFormError({ message: 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.' });
+  };
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -103,7 +123,7 @@ export function LoginPage() {
     try {
       const r = await api<{ otpRequired: boolean; challenge?: PublicChallenge; token?: string; user?: PublicUser }>('POST', '/auth/login', { email, password });
       if (r.otpRequired && r.challenge) setChallenge(r.challenge);
-      else if (r.token && r.user) { signIn(r.token, r.user); navigate(loc.state?.from || '/', { replace: true }); }
+      else if (r.token && r.user) { signIn(r.token, r.user); freshSignIn(email); navigate(loc.state?.from || '/', { replace: true }); }
     } catch (err) {
       const s = splitError(err);
       if (s.field) setErrors({ [s.field]: s.message }); else setFormError(s);
@@ -120,7 +140,7 @@ export function LoginPage() {
           confirmLabel="Verify and sign in"
           onVerify={async (code) => {
             const r = await api<{ token: string; user: PublicUser }>('POST', '/auth/login/verify', { challengeId: challenge.id, code });
-            signIn(r.token, r.user);
+            signIn(r.token, r.user); freshSignIn(email);
             navigate(loc.state?.from || '/', { replace: true });
           }}
           onAbort={(m) => { setChallenge(null); setFormError({ message: m }); }}
@@ -146,6 +166,8 @@ export function LoginPage() {
           <Link to="/forgot-password" data-testid="login-forgot-link">Forgot password?</Link>
         </div>
         <Button type="submit" size="lg" block loading={busy} testId="login-submit">Sign in</Button>
+        <div className="or-rule" aria-hidden="true"><span>or</span></div>
+        <Button type="button" variant="secondary" size="lg" block onClick={openId} testId="login-id">Sign in with Bug Syndicate ID</Button>
       </form>
     </AuthFrame>
   );

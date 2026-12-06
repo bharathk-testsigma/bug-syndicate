@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { BILLER_MESSAGE } from './Embedded';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarClock, CheckCircle2, Plus, RefreshCw, Trash2, Zap } from 'lucide-react';
 import { api, ApiError } from '../api/client';
@@ -99,6 +100,11 @@ export function BillsPage() {
     }
   }
 
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => { if (e.origin === location.origin && e.data?.type === BILLER_MESSAGE) setAdd((a) => ({ ...a, billerId: e.data.billerId })); };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
   const [retryingAll, setRetryingAll] = useState(false);
   async function retryAllFailed() {
     setRetryingAll(true);
@@ -109,7 +115,10 @@ export function BillsPage() {
     } catch (e) { toast({ tone: 'error', title: 'Couldn’t retry', message: splitError(e).message }); }
     finally { setRetryingAll(false); }
   }
+  const retried = useRef(new Set<string>());
   async function retry(paymentId: string, amount: number) {
+    if (retried.current.has(paymentId)) return;
+    retried.current.add(paymentId);
     try {
       const r = await api<{ challenge: PublicChallenge }>('POST', `/bills/payments/${paymentId}/retry`);
       setOtp({ challenge: r.challenge, amount });
@@ -239,8 +248,14 @@ export function BillsPage() {
           <p className="text-2">Demo: a number ending in <span className="code-chip">00</span> makes the biller fail to respond; ending in <span className="code-chip">11</span> means no bill is due.</p>
           <Select label="Category" placeholder="Choose a category" value={add.category} onChange={(e) => setAdd({ ...add, category: e.target.value, billerId: '' })} testId="biller-category"
             options={Object.entries(CATS).map(([v, l]) => ({ value: v, label: l }))} />
-          <Select label="Biller" placeholder={add.category ? 'Choose a biller' : 'Choose a category first'} disabled={!add.category} value={add.billerId} onChange={(e) => setAdd({ ...add, billerId: e.target.value })} error={addErr.billerId} testId="biller-company"
-            options={(catalog.data?.billers || []).filter((b) => b.category === add.category).map((b) => ({ value: b.id, label: b.name }))} />
+          {add.category && (
+            <div className="bob-field" data-testid="biller-company">
+              <span className="bob-field__label">Biller</span>
+              <iframe key={add.category} className="biller-frame" title="Biller directory" src={`${location.pathname}${location.search}#/embed/billers?category=${add.category}`} data-testid="biller-frame" />
+              {def ? <p className="small" data-testid="biller-company-selected">Selected: <strong>{def.name}</strong></p> : <p className="small text-2">Search and choose your biller above.</p>}
+              {addErr.billerId && <p className="error-text" role="alert" data-testid="biller-company-error">{addErr.billerId}</p>}
+            </div>
+          )}
           {def && <TextInput label={def.fieldLabel} value={add.consumerNumber} onChange={(e) => setAdd({ ...add, consumerNumber: e.target.value.toUpperCase() })} error={addErr.consumerNumber} hint={def.fieldHint} testId="biller-consumer" required />}
           {def && <TextInput label="Nickname (optional)" value={add.nickname} onChange={(e) => setAdd({ ...add, nickname: e.target.value })} error={addErr.nickname} maxLength={30} hint="For example, Home electric." testId="biller-nickname" />}
         </form>

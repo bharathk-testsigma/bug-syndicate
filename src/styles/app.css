@@ -790,7 +790,7 @@ body.pg-dark { --ink: #E7ECF5; --hard: 4px 4px 0 #000; --hard-sm: 3px 3px 0 #000
 .bob-select-chev { color: var(--ink); transition: transform 150ms ease; }
 .bob-select:disabled + .bob-select-chev { color: var(--disabled-text); }
 .bob-listbox {
-  position: fixed; z-index: 1000; margin: 0; padding: 6px; list-style: none; overflow-y: auto;
+  position: fixed; z-index: 1250; /* above drawers (1100) and dialogs (1200), below toasts */ margin: 0; padding: 6px; list-style: none; overflow-y: auto;
   background: var(--surface); border: 2px solid var(--ink); border-radius: 14px;
   box-shadow: 4px 4px 0 var(--ink); font: 500 15px/22px var(--font-sans); color: var(--text);
   animation: bob-listbox-in 120ms ease-out;
