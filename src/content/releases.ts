@@ -26,15 +26,31 @@ export const RELEASES: Release[] = [
   {
     version: '1.2.0',
     date: '2026-12-06',
-    title: 'What’s new page',
-    summary: 'Release notes now live inside the app, so you can see what changed before a test run.',
+    title: 'What’s new page, more card tools and a biller directory',
+    summary: 'Release notes inside the app, new card features, a new way to sign in and a searchable biller directory.',
     sections: [
       { kind: 'new', items: [
-        'What’s new page at #/whats-new, linked from the sign-in page, the Home footnote and the testing playground. It works signed in or out.',
-        'Each release links to its GitHub release, which carries the same notes.',
+        'What’s new page at #/whats-new, linked from the sign-in page, the Home footnote and the testing playground.',
+        'Sign in with Bug Syndicate ID: a separate sign-in window, as an alternative to the form.',
+        'Cards: add cards you hold at other banks, and see recent activity for each Bug Syndicate card.',
+        'Add biller: search a directory of billers instead of picking from a list.',
+        'Bills history: retry all failed payments at once.',
+        'Transactions: the status filter shows how many transactions have each status.',
+        'Paige now has a long address book (64 recipients).',
+      ] },
+      { kind: 'changed', items: [
+        'Sending money: after you type the code, press Confirm and send (or Enter). The transfer then takes a moment to process.',
+        'The sign-in form remembers the last email used on this device.',
+        'The app opens in the layout you last used on this device.',
+      ] },
+      { kind: 'fixed', items: [
+        'Dropdown lists open above side panels and dialogs. Before, the Category dropdown in Add biller couldn’t be used.',
       ] },
       { kind: 'retest', items: [
-        'Nothing in the banking flows changed. The new page uses test ids starting with whats-new-.',
+        'Test data was reset once for everyone: sign in again and expect seeded balances.',
+        'Transfer code step: click “Confirm and send” after typing the code.',
+        'Add biller: choose the biller from the directory; the old Biller dropdown is gone.',
+        'Status filter labels now read “Completed (n)”, “Pending (n)” and so on; option values are unchanged.',
       ] },
     ],
   },
