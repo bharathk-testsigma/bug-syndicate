@@ -309,7 +309,7 @@ def t_whats_new(page):
     expect(tid(page, 'whats-new-page')).to_be_visible(timeout=8000)
     expect(tid(page, 'whats-new-release-1-0-0')).to_be_visible()
     expect(tid(page, 'whats-new-1-1-0-retest')).to_contain_text('Opening deposit')
-    expect(tid(page, 'whats-new-github-1-1-0')).to_have_attribute('href', 'https://github.com/bharathk-testsigma/bank-of-bugs/releases/tag/v1.1.0')
+    expect(tid(page, 'whats-new-github-1-1-0')).to_have_attribute('href', 'https://github.com/bharathk-testsigma/bug-syndicate/releases/tag/v1.1.0')
     tid(page, 'whats-new-back').click()
     expect(tid(page, 'login-email-input')).to_be_visible(timeout=8000)
 

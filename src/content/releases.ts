@@ -18,7 +18,7 @@ export const SECTION_TITLES: Record<ReleaseSection['kind'], string> = {
   retest: 'Before you re-run your tests',
 };
 
-export const REPO = 'https://github.com/bharathk-testsigma/bank-of-bugs';
+export const REPO = 'https://github.com/bharathk-testsigma/bug-syndicate';
 export const releaseUrl = (version: string) => `${REPO}/releases/tag/v${version}`;
 export const releaseSlug = (version: string) => version.replace(/\./g, '-');
 
