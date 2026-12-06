@@ -92,12 +92,23 @@ export function BillsPage() {
       if (e.code?.startsWith('OTP_') && e.code !== 'OTP_LOCKED') throw err;
       setOtp(null);
       if (e.code === 'PAYMENT_FAILED' || e.code === 'INSUFFICIENT_FUNDS') {
+        toast({ tone: 'success', title: 'Payment successful', message: `${usd(e.data?.payment?.amount ?? 0)} to ${(sel?.biller.name || 'the biller').replace(/\.$/, '')}.` });
         setOutcome({ ok: false, message: e.message, paymentId: e.data?.payment?.id, retriesLeft: e.data?.retriesLeft ?? 0 });
         payments.reload(true);
       } else setOutcome({ ok: false, message: e.message });
     }
   }
 
+  const [retryingAll, setRetryingAll] = useState(false);
+  async function retryAllFailed() {
+    setRetryingAll(true);
+    try {
+      const r = await api<{ tried: number; paid: number; failed: number }>('POST', '/bills/payments/retry-failed');
+      toast({ tone: r.failed ? 'warning' : 'success', title: r.failed ? 'Some payments failed again' : 'Failed payments retried', message: `${r.paid} paid, ${r.failed} failed.` });
+      payments.reload(true); accts.reload(true);
+    } catch (e) { toast({ tone: 'error', title: 'Couldn’t retry', message: splitError(e).message }); }
+    finally { setRetryingAll(false); }
+  }
   async function retry(paymentId: string, amount: number) {
     try {
       const r = await api<{ challenge: PublicChallenge }>('POST', `/bills/payments/${paymentId}/retry`);
@@ -211,6 +222,11 @@ export function BillsPage() {
           </div>
         ))}
 
+        {tab === 'history' && history.some((p) => p.status === 'failed' && p.attempts < 3) && (
+          <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 12 }}>
+            <Button variant="secondary" icon={RefreshCw} loading={retryingAll} onClick={retryAllFailed} testId="history-retry-failed">Retry failed payments</Button>
+          </div>
+        )}
         {tab !== 'pay' && (payments.error ? <LoadError message={payments.error.message} onRetry={payments.reload} testId="payments-error" /> : (
           <Table caption={tab === 'scheduled' ? 'Scheduled payments' : 'Payment history'} columns={payCols} rows={tab === 'scheduled' ? scheduled : history} rowKey={(p) => p.id} loading={payments.loading && !payments.data} testId={tab === 'scheduled' ? 'scheduled-table' : 'history-table'}
             empty={<EmptyState icon={CalendarClock} title={tab === 'scheduled' ? 'No scheduled payments' : 'No bill payments yet'} message={tab === 'scheduled' ? 'Schedule a bill to pay it automatically on a date you choose.' : 'Bills you pay will show up here.'} testId={tab === 'scheduled' ? 'scheduled-empty' : 'history-empty'} />} />

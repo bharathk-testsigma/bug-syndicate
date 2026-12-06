@@ -1,7 +1,7 @@
 // Deterministic seed data. Same input, same bank, every time: tests can hard-code these values.
 import type { Account, Recipient, BillPayment, Biller, Card, DB, Notification, Ticket, Txn, User, UserBiller, PlaygroundConfig } from './types';
 
-export const SEED_VERSION = 7;
+export const SEED_VERSION = 8;
 /** Every seeded record is dated relative to this fixed moment: Dec 1, 2026, 10:00 a.m. Eastern. */
 export const SEED_NOW = Date.UTC(2026, 11, 1, 15, 0, 0);
 const DAY = 86_400_000;
@@ -130,6 +130,7 @@ export function createSeed(): DB {
     const ctx: Ctx = { db, user, accounts, rng, ref, id };
     seedRecipients(ctx);
     if (p.txns) seedTransactions(ctx, p);
+    if (user.id === 'u_paige') seedAddressBook(ctx);
     seedCards(ctx);
     seedBills(ctx);
     seedNotifications(ctx);
@@ -145,6 +146,16 @@ const RECIPS: Record<string, [string, string, string, string, boolean][]> = {
   u_paige: [['Ethan Sullivan', 'Ethan', '601200007788', '112000134', true], ['Westside Co-op Board', 'HOA', '440055667788', '071000880', true], ['Dr. Laura Chen', 'Dentist', '990011223344', '122000409', true], ['Marcus Bell', 'Marcus', '330099887766', '221000423', true]],
   u_owen: [['Diego Ramos', 'Diego', '601200009911', '112000134', true], ['Mia Thompson', 'Mia', '445566778899', '031000778', false]],
 };
+
+// Paige keeps a long address book (60 extra people), added after her history so seeded amounts don't move.
+const ADDRESS_BOOK = ["Aaron Dawson", "Bianca Kim", "Caleb Reyes", "Dana Young", "Elena Fischer", "Felix Morgan", "Grace Turner", "Hector Abbott", "Iris Hughes", "Jonah Ortiz", "Kira Vance", "Liam Castillo", "Maya Jensen", "Nolan Quintero", "Olivia Xu", "Priya Ellis", "Quinn Lopez", "Rafael Shah", "Sofia Zimmer", "Tariq Garcia", "Uma Nguyen", "Victor Usman", "Wendy Brooks", "Xavier Ibarra", "Yara Patel", "Zane Walsh", "Aaron Dawson", "Bianca Kim", "Caleb Reyes", "Dana Young", "Elena Fischer", "Felix Morgan", "Grace Turner", "Hector Abbott", "Iris Hughes", "Jonah Ortiz", "Kira Vance", "Liam Castillo", "Maya Jensen", "Nolan Quintero", "Olivia Xu", "Priya Ellis", "Quinn Lopez", "Rafael Shah", "Sofia Zimmer", "Tariq Garcia", "Uma Nguyen", "Victor Usman", "Wendy Brooks", "Xavier Ibarra", "Yara Patel", "Zane Walsh", "Aaron Dawson", "Bianca Kim", "Caleb Reyes", "Dana Young", "Elena Fischer", "Felix Morgan", "Grace Turner", "Hector Abbott"];
+function seedAddressBook({ db, user }: Ctx) {
+  const routings = Object.keys(BANKS);
+  ADDRESS_BOOK.forEach((name, i) => {
+    const routing = routings[i % routings.length];
+    db.recipients.push({ id: `rcp_p${String(i + 1).padStart(2, '0')}`, userId: user.id, name, nickname: name.split(' ')[0], accountNumber: String(700100000000 + i * 7919), routing, bank: BANKS[routing], verified: true, createdAt: user.createdAt + (10 + i) * DAY });
+  });
+}
 
 function seedRecipients({ db, user, id }: Ctx) {
   for (const [name, nickname, acct, routing, verified] of RECIPS[user.id] || []) {

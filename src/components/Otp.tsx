@@ -20,9 +20,11 @@ interface OtpProps {
   confirmLabel?: string;
   testId?: string;
   autoFocus?: boolean;
+  /** Keep the confirm button live while the request runs (used where the screen shows its own progress). */
+  quick?: boolean;
 }
 
-export function OtpPanel({ challenge: initial, onVerify, onAbort, onCancel, confirmLabel = 'Verify', testId = 'otp', autoFocus = true }: OtpProps) {
+export function OtpPanel({ challenge: initial, onVerify, onAbort, onCancel, confirmLabel = 'Verify', testId = 'otp', autoFocus = true, quick = false }: OtpProps) {
   const [challenge, setChallenge] = useState(initial);
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +85,7 @@ export function OtpPanel({ challenge: initial, onVerify, onAbort, onCancel, conf
       </div>
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         {onCancel && <Button variant="secondary" onClick={onCancel} testId={testId + '-cancel'}>Cancel</Button>}
-        <Button type="submit" loading={busy} testId={testId + '-submit'}>{confirmLabel}</Button>
+        <Button type="submit" loading={busy && !quick} testId={testId + '-submit'}>{confirmLabel}</Button>
       </div>
     </form>
   );

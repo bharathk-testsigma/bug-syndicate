@@ -150,6 +150,7 @@ export interface Challenge {
   attempts: number;
   resends: number;
   requiresOtp: boolean;
+  settledAt?: number;
 }
 export interface PublicChallenge { id: string; purpose: string; sentTo: string; expiresAt: number; attemptsLeft: number; resendsLeft: number; }
 

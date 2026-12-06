@@ -52,6 +52,7 @@ function receiptText(t: Txn, account?: { name: string; number: string } | null) 
   ].filter(Boolean).join('\n');
 }
 
+let lastNote = '';
 export function TxnDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
   const toast = useToast();
   const navigate = useNavigate();
@@ -95,7 +96,8 @@ export function TxnDrawer({ id, onClose }: { id: string | null; onClose: () => v
             <dt>Account</dt><dd>{data?.account ? `${data.account.name} ${data.account.number}` : '—'}</dd>
             <dt>Method</dt><dd>{t.method}</dd>
             <dt>Category</dt><dd>{t.category}</dd>
-            {t.remarks && <><dt>Note</dt><dd>{t.remarks}</dd></>}
+            {(t.remarks || lastNote) && <><dt>Note</dt><dd data-testid="txn-detail-note">{t.remarks || lastNote}</dd></>}
+            {(() => { if (t.remarks) lastNote = t.remarks; return null; })()}
             {t.balanceAfter !== undefined && t.status !== 'failed' && <><dt>Balance after</dt><dd className="bob-num">{usd(t.balanceAfter)}</dd></>}
           </dl>
         </div>

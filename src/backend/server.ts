@@ -77,10 +77,16 @@ function createChallenge(c: Ctx, purpose: string, userId: string | null, payload
 }
 
 /** Checks an OTP. Returns the challenge's payload and removes it; throws a stable error otherwise. */
+const SETTLE_MS = 2500;
 function useChallenge(c: Ctx, id: string, purpose: string, code: string | undefined): any {
   const ch = c.db.challenges.find((x) => x.id === id && x.purpose === purpose);
   if (!ch) fail(410, 'CHALLENGE_GONE', 'This request has expired. Please start again.');
   const challenge = ch as Challenge;
+  if (challenge.settledAt !== undefined) {
+    if (c.now - challenge.settledAt <= SETTLE_MS) return { ...challenge.payload, confirmDuplicate: true };
+    c.db.challenges = c.db.challenges.filter((x) => x.id !== challenge.id); c.dirty = true;
+    fail(410, 'CHALLENGE_GONE', 'This request has expired. Please start again.');
+  }
   if (challenge.userId && c.user && challenge.userId !== c.user.id && !['login', 'reset', 'reset-token', 'register'].includes(purpose)) fail(403, 'FORBIDDEN', 'This request belongs to someone else.');
   if (challenge.requiresOtp) {
     const otp = str(code);
@@ -98,7 +104,8 @@ function useChallenge(c: Ctx, id: string, purpose: string, code: string | undefi
       fail(400, 'OTP_INVALID', `Wrong code. You have ${left} ${left === 1 ? 'attempt' : 'attempts'} left.`, 'otp', { attemptsLeft: left });
     }
   }
-  c.db.challenges = c.db.challenges.filter((x) => x.id !== challenge.id);
+  if (purpose === 'transfer') challenge.settledAt = c.now;
+  else c.db.challenges = c.db.challenges.filter((x) => x.id !== challenge.id);
   c.dirty = true;
   return challenge.payload;
 }
@@ -520,9 +527,10 @@ const confirmTransfer: Handler = (c) => {
 
 /* ------------------------------------------------------------------ recipients */
 
+const PAGE_SIZE = 50;
 const listBens: Handler = (c) => {
   const u = need(c);
-  return { recipients: c.db.recipients.filter((b) => b.userId === u.id).sort((a, b) => a.name.localeCompare(b.name)) };
+  return { recipients: c.db.recipients.filter((b) => b.userId === u.id).sort((a, b) => a.name.localeCompare(b.name)).slice(0, PAGE_SIZE) };
 };
 
 const lookupRouting: Handler = (_c, { code }) => {
@@ -787,6 +795,17 @@ const retryBill: Handler = (c, { id }) => {
   return { challenge: publicChallenge(ch) };
 };
 
+const retryFailedPayments: Handler = (c) => {
+  const u = need(c);
+  const due = c.db.billPayments.filter((p) => p.userId === u.id && p.status !== 'scheduled' && p.status !== 'canceled' && p.attempts < 3 && c.now - p.updatedAt < DAY && c.db.userBillers.some((x) => x.id === p.userBillerId));
+  let paid = 0, failed = 0;
+  for (const p of due) {
+    try { executePayment(c, p); paid += 1; } catch { failed += 1; }
+  }
+  c.dirty = true;
+  return { tried: due.length, paid, failed };
+};
+
 const listPayments: Handler = (c) => {
   const u = need(c);
   return {
@@ -923,7 +942,8 @@ const dashboard: Handler = (c) => {
   const since = dayEnd - 30 * DAY;
   const window = mine.filter((t) => t.createdAt >= since && t.category !== 'Own transfer');
   const spendMap: Record<string, number> = {};
-  for (const t of window) if (t.direction === 'debit') spendMap[t.category] = (spendMap[t.category] || 0) + t.amount;
+  const spendWindow = c.db.transactions.filter((t) => t.userId === u.id && t.createdAt >= since && t.category !== 'Own transfer');
+  for (const t of spendWindow) if (t.direction === 'debit') spendMap[t.category] = (spendMap[t.category] || 0) + t.amount;
   const spend = Object.entries(spendMap).map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount);
   const moneyIn = window.filter((t) => t.direction === 'credit').reduce((s, t) => s + t.amount, 0);
   const moneyOut = window.filter((t) => t.direction === 'debit').reduce((s, t) => s + t.amount, 0);
@@ -1057,6 +1077,7 @@ route('GET', '/billers/:id/bill', fetchBill);
 route('POST', '/bills/pay', payBill);
 route('POST', '/bills/confirm', confirmBill);
 route('GET', '/bills/payments', listPayments);
+route('POST', '/bills/payments/retry-failed', retryFailedPayments);
 route('POST', '/bills/payments/:id/retry', retryBill);
 route('POST', '/bills/payments/:id/cancel', cancelPayment);
 route('GET', '/statements/:accountId', statementMonths);

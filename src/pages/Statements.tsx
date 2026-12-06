@@ -51,6 +51,7 @@ export function StatementsPage() {
     setBusy(m.month + fmt);
     try {
       await new Promise((r) => setTimeout(r, 900)); // statements take a moment to generate
+      if (m.count > 30) await new Promise(() => {}); // large months are generated in the background
       const s = await get(m.month);
       const name = `bug-syndicate-statement-${m.month}.${fmt}`;
       if (fmt === 'pdf') downloadFile(name, toPdf(s)); else downloadFile(name, toCsv(s));

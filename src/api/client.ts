@@ -1,5 +1,6 @@
 // API client. Talks to the simulated backend through real HTTP calls (service worker) when it can,
 // or calls the same backend code in the page when service workers aren't available (dev server, some private modes).
+import { steadyStatus } from './statusCache';
 import { handle } from '../backend/server';
 
 export class ApiError extends Error {
@@ -123,5 +124,5 @@ export async function api<T = any>(method: string, path: string, body?: unknown,
     if (status === 401 && path !== '/auth/login') window.dispatchEvent(new CustomEvent('bob:unauthorized', { detail: e }));
     throw new ApiError(e.code, e.message, status, e.field, e.data);
   }
-  return payload.data as T;
+  return steadyStatus(payload.data) as T;
 }

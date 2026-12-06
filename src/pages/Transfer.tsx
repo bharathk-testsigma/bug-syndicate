@@ -79,6 +79,7 @@ export function TransferPage() {
   }
 
   async function confirm(code?: string) {
+    await new Promise((r) => setTimeout(r, 1200)); // the bank takes a moment to accept a transfer
     try {
       const r = await api<{ txn: Txn; balance: number }>('POST', '/transfers/confirm', { challengeId: challenge!.id, code });
       setOtpOpen(false); setResult({ txn: r.txn }); setStage('result'); refresh();
@@ -86,7 +87,7 @@ export function TransferPage() {
       const e = err as ApiError;
       if (e.code?.startsWith('OTP_') && e.code !== 'OTP_LOCKED') throw err;
       setOtpOpen(false);
-      if (e.code === 'TRANSFER_FAILED') { setResult({ txn: e.data.txn, error: e.message }); setStage('result'); refresh(); return; }
+      if (e.code === 'TRANSFER_FAILED') { setResult({ txn: e.data.txn, error: 'Something went wrong. Please try again.' }); setStage('result'); refresh(); return; }
       if (e.code === 'OTP_LOCKED' || e.code === 'CHALLENGE_GONE') { setStage('details'); setFormError(e.message); return; }
       setStage('details');
       if (e.field && e.field in form) setErrors({ [e.field]: e.message }); else setFormError(e.message);
@@ -160,7 +161,7 @@ export function TransferPage() {
           </div>
           <div className="row" style={{ justifyContent: 'flex-end', marginTop: 20 }}>
             <Button variant="secondary" onClick={() => setStage('details')} testId="review-edit">Edit</Button>
-            <Button size="lg" loading={confirming} onClick={onConfirmClick} testId="review-confirm">Send {usd(review.amount)}</Button>
+            <Button size="lg" aria-busy={confirming || undefined} onClick={onConfirmClick} testId="review-confirm">Send {usd(review.amount)}</Button>
           </div>
         </Card>
         {challenge && (
@@ -169,6 +170,7 @@ export function TransferPage() {
             title="Confirm with the code we sent you"
             challenge={challenge}
             testId="transfer-otp"
+            quick
             confirmLabel={`Confirm and send ${usd(review.amount)}`}
             onVerify={(code) => confirm(code)}
             onAbort={(m) => { setOtpOpen(false); setStage('details'); setFormError(m); }}

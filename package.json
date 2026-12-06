@@ -12,7 +12,8 @@
     "test:redteam": "tsx scripts/redteam-regressions.ts",
     "serve:api": "tsx scripts/serve-api.ts",
     "test:backend:remote": "API_BASE=http://localhost:8788 tsx scripts/backend-test.ts",
-    "test:redteam:remote": "API_BASE=http://localhost:8788 tsx scripts/redteam-regressions.ts"
+    "test:redteam:remote": "API_BASE=http://localhost:8788 tsx scripts/redteam-regressions.ts",
+    "test:planted": "tsx scripts/planted-checks.ts"
   },
   "dependencies": {
     "lucide-react": "0.460.0",
