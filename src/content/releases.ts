@@ -95,7 +95,7 @@ export function releaseMarkdown(r: Release): string {
   const lines = [r.summary, ''];
   for (const s of r.sections) {
     lines.push(`### ${SECTION_TITLES[s.kind]}`, '');
-    for (const i of s.items) lines.push(`- ${i}`);
+    for (const i of s.items) lines.push(`- ${i.replace(/</g, '\\<')}`); // GitHub would drop <name> as an HTML tag
     lines.push('');
   }
   lines.push('Also in the app: https://bug-syndicate.netlify.app/#/whats-new');
