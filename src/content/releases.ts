@@ -24,6 +24,31 @@ export const releaseSlug = (version: string) => version.replace(/\./g, '-');
 
 export const RELEASES: Release[] = [
   {
+    version: '1.3.0',
+    date: '2026-12-07',
+    title: 'Transaction links, recipient count and steadier forms',
+    summary: 'Open a transaction from a link, see how many recipients you have, and forms that keep up with fast typing.',
+    sections: [
+      { kind: 'new', items: [
+        'Transactions: open a transaction directly with a link like #/transactions?open=<reference>.',
+        'Recipients page shows how many recipients are saved.',
+        'Help: questions in the Transfers category ask for the transfer reference, and the reply looks it up.',
+      ] },
+      { kind: 'changed', items: [
+        'Home reuses its figures for two minutes, so it opens instantly when you come back to it.',
+      ] },
+      { kind: 'fixed', items: [
+        'Forms keep every field when you fill them quickly. Before, a fast fill could clear a field you had already typed in.',
+        'Dialogs no longer move focus away from a field you are already typing in.',
+        'Card number field when adding a card from another bank: steadier focus.',
+      ] },
+      { kind: 'retest', items: [
+        'No test-data reset this time: your existing sessions and data carry over.',
+        'Help requests in the Transfers category now need a transfer reference.',
+      ] },
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-06',
     title: 'What’s new page, more card tools and a biller directory',
