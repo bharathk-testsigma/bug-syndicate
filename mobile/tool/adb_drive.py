@@ -271,7 +271,7 @@ def flow_smoke():
         back()
 
     def txn_deep_link():
-        deep_link('bugsyndicate://app/transactions?open=BGS20001001')
+        deep_link('bugsyndicate://app/transactions?open=BGS10000140')
         time.sleep(3)
     step('deep-link-transaction', txn_deep_link)
     shot('20-deep-link-transaction')
