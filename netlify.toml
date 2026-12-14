@@ -1,6 +1,8 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # Skip the deploy when a push only touches the mobile app or CI workflows: the site is unchanged.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)mobile' ':(exclude).github'"
 
 [build.environment]
   NODE_VERSION = "20"

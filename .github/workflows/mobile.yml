@@ -31,6 +31,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: mobile/android/*.gradle.kts
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -56,7 +58,7 @@ jobs:
   android:
     name: Android emulator
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       RESULTS: ${{ github.workspace }}/ci-results
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/bugs
@@ -87,6 +89,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: mobile/android/*.gradle.kts
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

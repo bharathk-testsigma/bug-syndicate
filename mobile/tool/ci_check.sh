@@ -17,7 +17,14 @@ flutter test --reporter expanded > "$R/test.txt" 2>&1; st test $?
 # Publish analyze and test results now, so they can be read before the slower release build finishes.
 if [ -n "${GH_TOKEN:-}" ]; then ( bash tool/publish_results.sh "$R" ci/mobile-check > /dev/null 2>&1 ); rm -rf "$R/.git"; fi
 
-flutter build apk --release ${BUILD_ARGS:-} > "$R/build-apk.txt" 2>&1; st build_apk $?
+# Maven Central sometimes answers 429 (too many requests): retry the build after a pause.
+rc=1
+for attempt in 1 2 3; do
+  flutter build apk --release ${BUILD_ARGS:-} > "$R/build-apk.txt" 2>&1; rc=$?
+  [ $rc -eq 0 ] && break
+  sleep $((attempt * 45))
+done
+st build_apk $rc
 if [ -f build/app/outputs/flutter-apk/app-release.apk ]; then
   mkdir -p "$R/apk" && cp build/app/outputs/flutter-apk/app-release.apk "$R/apk/bug-syndicate.apk"
   ls -la "$R/apk" >> "$R/build-apk.txt"

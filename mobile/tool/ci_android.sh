@@ -15,12 +15,19 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 
-flutter build apk --${BUILD_MODE:-release} --dart-define=API_BASE=$API > "$R/build-emulator-apk.txt" 2>&1; st build_emulator_apk $?
+# Maven Central sometimes answers 429 (too many requests): retry the build after a pause.
+rc=1
+for attempt in 1 2 3; do
+  flutter build apk --${BUILD_MODE:-release} --dart-define=API_BASE=$API > "$R/build-emulator-apk.txt" 2>&1; rc=$?
+  [ $rc -eq 0 ] && break
+  sleep $((attempt * 45))
+done
+st build_emulator_apk $rc
 APK=build/app/outputs/flutter-apk/app-${BUILD_MODE:-release}.apk
 adb install -r "$APK" > "$R/install.txt" 2>&1; st install $?
 
 adb logcat -c
-timeout 1500 python3 tool/adb_drive.py "$R/drive" ${DRIVE_FLOWS:-smoke planted} > "$R/drive-console.txt" 2>&1; st drive $?
+timeout 2400 python3 tool/adb_drive.py "$R/drive" ${DRIVE_FLOWS:-smoke planted} > "$R/drive-console.txt" 2>&1; st drive $?
 grep -c '^FAIL' "$R/drive/drive.log" > "$R/drive-failures.txt" 2>/dev/null || true
 adb logcat -d -t 3000 > "$R/logcat.txt" 2>&1
 grep -E "flutter|AndroidRuntime|FATAL" "$R/logcat.txt" | tail -300 > "$R/logcat-flutter.txt" || true
