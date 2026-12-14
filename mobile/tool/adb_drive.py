@@ -221,7 +221,7 @@ def flow_smoke():
 
     def send_money():
         tap('mnav-transfer')
-        tap(rid_re=r'-recipient$')
+        tap(rid_re=RECIPIENT_SELECT)
         tap(rid_re=r'^transfer-recipient-option-')
         type_into(None, '25', rid_re=r'-amount$')
         hide_keyboard()
@@ -300,6 +300,11 @@ def check(name, ok, detail=''):
     log(f'CHECK {name}: {"as planted" if ok else "NOT as planted"} {detail}')
 
 
+# The recipient select's id is salted ("<salt>-recipient"); the "A saved recipient" radio
+# (transfer-to-type-recipient) also ends in -recipient, so match the salted one only.
+RECIPIENT_SELECT = r'^(?!transfer-)[^-]+-recipient$'
+
+
 def otp(prefix, submit=True):
     if find(f'{prefix}-0', timeout=15) is None:
         raise RuntimeError(f'no {prefix} code boxes')
@@ -326,7 +331,7 @@ def send(amount, own=False, mode=None, note=None, double=False):
         tap(rid_re=r'-to-account$')
         tap(rid_re=r'^transfer-to-account-option-')
     else:
-        tap(rid_re=r'-recipient$')
+        tap(rid_re=RECIPIENT_SELECT)
         tap(rid_re=r'^transfer-recipient-option-')
     type_into(None, amount, rid_re=r'-amount$')
     hide_keyboard()
@@ -397,10 +402,10 @@ def flow_planted():
         hide_keyboard()
         tap('bill-pay')
         otp('bill-otp', submit=False)
-        time.sleep(2)
-        failed = find('bill-failed', timeout=10)
-        ok_toast = find('toast-success', timeout=3)
+        # Toasts last 5 seconds (as on the web), so look for it first.
+        ok_toast = find('toast-success', timeout=4)
         shot('p9-failed-bill-success-toast')
+        failed = find('bill-failed', timeout=10)
         check('9 a failed bill also shows "Payment successful"', failed is not None and ok_toast is not None, '')
         tap('bill-retry')
         first = find('bill-otp-modal', timeout=8)
