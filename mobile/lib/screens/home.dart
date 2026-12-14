@@ -62,7 +62,9 @@ class _HomeTabState extends State<HomeTab> {
         if (mounted) setState(() => _gen++);
       });
     }
-    _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _load();
+    });
   }
 
   @override
