@@ -49,7 +49,17 @@ def dump():
 
 def nodes(root=None):
     root = root if root is not None else dump()
-    return list(root.iter('node'))
+    found = list(root.iter('node'))
+    # The emulator sometimes shows "<app> isn't responding" for the launcher or a system app.
+    # It isn't ours and it covers the screen: choose Wait and look again.
+    for n in found:
+        if n.get('resource-id') == 'android:id/aerr_wait':
+            x, y = center(n)
+            adb('shell', 'input', 'tap', str(x), str(y))
+            log('[system] dismissed an "isn\'t responding" dialog')
+            time.sleep(1)
+            return list(dump().iter('node'))
+    return found
 
 
 def bounds(n):
