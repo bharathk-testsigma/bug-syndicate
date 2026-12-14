@@ -14,6 +14,8 @@ cp pubspec.lock "$R/pubspec.lock" 2>/dev/null
 
 flutter analyze --no-fatal-infos --no-fatal-warnings > "$R/analyze.txt" 2>&1; st analyze $?
 flutter test --reporter expanded > "$R/test.txt" 2>&1; st test $?
+# The live server the shipped APK talks to: sign in the way the app does, in a sandbox of its own.
+python3 tool/prod_api_check.py > "$R/prod-api.txt" 2>&1; st prod_api $?
 # Publish analyze and test results now, so they can be read before the slower release build finishes.
 if [ -n "${GH_TOKEN:-}" ]; then ( bash tool/publish_results.sh "$R" ci/mobile-check > /dev/null 2>&1 ); rm -rf "$R/.git"; fi
 

@@ -21,6 +21,8 @@
 | Notifications & support | Unread count, mark read, support tickets with replies and status |
 | Testing playground | `#/playground`: switch users, reset data, set balances and limits, force outcomes, add latency, fail calls, expire sessions, live API log |
 
+**Android and iOS:** the same bank as a native app, on the same server with the same test customers and test ids. See [`mobile/README.md`](mobile/README.md).
+
 ## Test users
 
 Password for everyone: `Test@1234`. OTP: `123456`.
