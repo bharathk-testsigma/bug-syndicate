@@ -112,6 +112,24 @@ def type_into(rid, text, **kw):
     time.sleep(0.6)
 
 
+def type_code(rid, code):
+    """Types a code one digit at a time, at a person's pace. (adb sends key events, and a key that
+    arrives while focus is moving to the next box can be lost; Appium's sendKeys sets the text instead.)"""
+    tap(rid)
+    time.sleep(0.4)
+    for d in code:
+        adb('shell', 'input', 'text', d)
+        time.sleep(0.25)
+    time.sleep(0.4)
+
+
+def text_of(n):
+    """All the text and labels in an element and everything inside it."""
+    if n is None:
+        return ''
+    return ' '.join(x.get('text') or x.get('content-desc') or '' for x in n.iter('node')).strip()
+
+
 def clear_field(rid, **kw):
     tap(rid, **kw)
     adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END')
@@ -198,7 +216,7 @@ def sign_in(user='avery'):
     box = find('login-otp-0', timeout=20)
     if box is None:
         raise RuntimeError('no code step after sign-in')
-    type_into('login-otp-0', '123456')
+    type_code('login-otp-0', '123456')
     if find('mnav-dashboard', timeout=25) is None:
         raise RuntimeError('Home did not open')
     time.sleep(2.5)
@@ -308,7 +326,7 @@ RECIPIENT_SELECT = r'^(?!transfer-)[^-]+-recipient$'
 def otp(prefix, submit=True):
     if find(f'{prefix}-0', timeout=15) is None:
         raise RuntimeError(f'no {prefix} code boxes')
-    type_into(f'{prefix}-0', '123456')
+    type_code(f'{prefix}-0', '123456')
     hide_keyboard()
     if submit and find(f'{prefix}-0', timeout=2) is not None and find(f'{prefix}-submit', timeout=2) is not None:
         tap(f'{prefix}-submit')
@@ -363,7 +381,7 @@ def flow_planted():
     def p10():
         send('13')
         title = label(find('transfer-result-title', timeout=5))
-        err = label(find('transfer-result-error', timeout=5))
+        err = text_of(find('transfer-result-error', timeout=5))
         shot('p10-declined-transfer')
         check('10 declined transfer shows a generic error', title == 'Transfer failed' and 'Something went wrong' in err, f'title={title!r} error={err!r}')
     step('p10', p10)
@@ -385,7 +403,11 @@ def flow_planted():
         tap('mnav-more')
         tap('drawer-nav-transactions')
         time.sleep(3)
-        rows = [n for n in nodes() if re.match(r'^txn-row-BGS\d+-amount$', n.get('resource-id', '')) and '7.31' in label(n)]
+        def seen():
+            return {n.get('resource-id') for n in nodes() if re.match(r'^txn-row-BGS\d+$', n.get('resource-id', '')) and '$7.31' in text_of(n)}
+        rows = seen()
+        swipe_up()
+        rows |= seen()
         shot('p1-double-tap-transactions')
         check('1 double tap on Send creates two transfers', len(rows) >= 3, f'{len(rows)} rows of $7.31 (one debit and one credit per transfer)')
     step('p1', p1)
