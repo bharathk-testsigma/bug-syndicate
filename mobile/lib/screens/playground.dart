@@ -1,6 +1,6 @@
 // Testing playground: switch users, reset data, force outcomes, add latency, fail calls, expire sessions,
 // set balances and limits, read the API log. Plus mobile extras: which server and sandbox this app uses,
-// and the files it has saved. Reachable signed in or out (bugsyndicate://playground, ?reset=1 resets).
+// and the files it has saved. Reachable signed in or out (bugsyndicate://app/playground, ?reset=1 resets).
 import 'dart:async';
 import 'dart:io';
 
@@ -168,14 +168,14 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
         onRefresh: _load,
         band: Band(
           title: 'Testing playground',
-          child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            Tid('pg-transport', child: _chip(context, 'API: remote server, $host')),
-            if (session.signedIn) Tid('pg-current-user', child: Text('Signed in as ${session.email}', style: ts(13.5, FontWeight.w600, p.text2))),
-          ]),
           actions: [
             Btn('What’s new', small: true, kind: BtnKind.secondary, testId: 'pg-whats-new', onPressed: () => push(context, const WhatsNewScreen(), '/whats-new')),
             Btn('Back to the bank', small: true, kind: BtnKind.secondary, testId: 'pg-back', onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst)),
           ],
+          child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Tid('pg-transport', child: _chip(context, 'API: remote server, $host')),
+            if (session.signedIn) Tid('pg-current-user', child: Text('Signed in as ${session.email}', style: ts(13.5, FontWeight.w600, p.text2))),
+          ]),
         ),
         children: [
           BsAlert('Changes here affect the simulated bank for this app only (sandbox ${context.api.sandbox}). Reset at any time to restore the original seed data.', tone: Tone.info, title: 'For testers only', testId: 'pg-info'),
@@ -225,7 +225,7 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: gapped([
               Text('Restore every user, balance and transaction to the original seed. Signs everyone out.', style: ts(14, FontWeight.w500, p.text2)),
               Align(alignment: Alignment.centerLeft, child: Btn('Reset all data', kind: BtnKind.danger, icon: Icons.restart_alt_rounded, loading: _busy == 'reset', testId: 'pg-reset', onPressed: _reset)),
-              Text('Tip: open bugsyndicate://playground?reset=1 to reset from a test script.', style: ts(12.5, FontWeight.w500, p.text2)),
+              Text('Tip: open bugsyndicate://app/playground?reset=1 to reset from a test script.', style: ts(12.5, FontWeight.w500, p.text2)),
             ], 10)),
           ),
           Panel(

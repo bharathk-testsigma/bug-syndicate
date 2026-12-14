@@ -299,7 +299,6 @@ class _TicketScreenState extends State<TicketScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pal;
     final t = _t;
     return BsScaffold(
       title: t?.s('subject') ?? 'Support request',

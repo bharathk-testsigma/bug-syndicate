@@ -98,11 +98,11 @@ class Shelf extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
               child: Text('The money is simulated. Limits, verification codes and failures behave like a real bank, so your tests do too.', style: ts(14, FontWeight.w500, p.dark ? p.text2 : const Color(0xFF3A4560), height: 1.45)),
             ),
-            SizedBox(
-              height: 214,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final (id, name, line, includes, terms) in _packs)
                     Padding(
@@ -124,16 +124,14 @@ class Shelf extends StatelessWidget {
                             Text(name, style: ts(22, FontWeight.w800, p.text, spacing: -0.3)),
                             Text(line, style: ts(13.5, FontWeight.w600, p.text2)),
                             const SizedBox(height: 8),
-                            Expanded(
-                              child: Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: p.edge)),
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  _term(context, 'Includes', includes),
-                                  for (final (k, v) in terms) _term(context, k, v),
-                                ]),
-                              ),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: p.edge)),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                _term(context, 'Includes', includes),
+                                for (final (k, v) in terms) _term(context, k, v),
+                              ]),
                             ),
                           ]),
                         ),
@@ -155,7 +153,7 @@ class Shelf extends StatelessWidget {
       child: Text.rich(TextSpan(children: [
         TextSpan(text: '$k  ', style: ts(11.5, FontWeight.w800, p.text)),
         TextSpan(text: v, style: ts(11.5, FontWeight.w500, p.text2)),
-      ]), maxLines: 2, overflow: TextOverflow.ellipsis),
+      ])),
     );
   }
 }

@@ -14,6 +14,8 @@ cp pubspec.lock "$R/pubspec.lock" 2>/dev/null
 
 flutter analyze --no-fatal-infos --no-fatal-warnings > "$R/analyze.txt" 2>&1; st analyze $?
 flutter test --reporter expanded > "$R/test.txt" 2>&1; st test $?
+# Publish analyze and test results now, so they can be read before the slower release build finishes.
+if [ -n "${GH_TOKEN:-}" ]; then ( bash tool/publish_results.sh "$R" ci/mobile-check > /dev/null 2>&1 ); rm -rf "$R/.git"; fi
 
 flutter build apk --release ${BUILD_ARGS:-} > "$R/build-apk.txt" 2>&1; st build_apk $?
 if [ -f build/app/outputs/flutter-apk/app-release.apk ]; then

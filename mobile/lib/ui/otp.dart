@@ -11,7 +11,7 @@ import 'theme.dart';
 import 'tid.dart';
 import 'widgets.dart';
 
-/// Six one-digit boxes ("<id>-0" … "<id>-5"). The first box also takes a whole pasted code.
+/// Six one-digit boxes (`<id>-0` … `<id>-5`). The first box also takes a whole pasted code.
 class OtpInput extends StatefulWidget {
   const OtpInput({super.key, required this.value, required this.onChanged, this.onComplete, this.error = false, this.enabled = true, this.testId = 'otp', this.autofocus = true, this.paced = false});
   final String value;
@@ -54,7 +54,11 @@ class _OtpInputState extends State<OtpInput> {
         return KeyEventResult.ignored;
       };
     }
-    if (widget.autofocus) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _nodes[0].requestFocus() : null);
+    if (widget.autofocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _nodes[0].requestFocus();
+      });
+    }
   }
 
   @override
@@ -351,7 +355,7 @@ class _OtpPanelState extends State<OtpPanel> {
   }
 }
 
-/// Shows an [OtpPanel] in a dialog ("<id>-modal"). The dialog closes itself when the code is accepted.
+/// Shows an [OtpPanel] in a dialog (`<id>-modal`). The dialog closes itself when the code is accepted.
 Future<void> showOtpDialog(
   BuildContext context, {
   required String title,

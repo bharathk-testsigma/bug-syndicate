@@ -1,5 +1,5 @@
-// App root: theme, session gate, navigation and deep links (bugsyndicate://<path>, e.g.
-// bugsyndicate://transactions?open=BGS20001234).
+// App root: theme, session gate, navigation and deep links (bugsyndicate://app/<path>, e.g.
+// bugsyndicate://app/transactions?open=BGS20001234).
 import 'package:flutter/material.dart';
 
 import 'api/client.dart';
@@ -118,8 +118,7 @@ class DeepLinkGate extends StatelessWidget {
       listenable: session,
       builder: (context, _) {
         if (!session.ready) return const Splash();
-        final uri = Uri.tryParse(location.startsWith('/') ? location : '/$location') ?? Uri(path: '/');
-        final open = screenForPath(uri);
+        final open = screenForPath(normalizeDeepLink(location));
         if (open == null) return const NotFoundScreen();
         if (open.public || session.signedIn) return open.builder(context);
         session.pendingRoute = location;
@@ -130,6 +129,18 @@ class DeepLinkGate extends StatelessWidget {
       },
     );
   }
+}
+
+/// Turns what the platform hands over ("/transactions?open=…", or a full "bugsyndicate://app/…" link)
+/// into an app path. The host part of a bugsyndicate:// link is ignored, so "bugsyndicate://app/cards"
+/// and "bugsyndicate:///cards" both open Cards.
+Uri normalizeDeepLink(String location) {
+  var uri = Uri.tryParse(location) ?? Uri(path: '/');
+  final segs = <String>[...uri.pathSegments.where((x) => x.isNotEmpty)];
+  if (uri.scheme == 'bugsyndicate' && uri.host.isNotEmpty && uri.host != 'app') segs.insert(0, uri.host);
+  if (segs.isNotEmpty && segs.first == 'app') segs.removeAt(0);
+  if (segs.isEmpty && uri.queryParameters.containsKey('open')) segs.add('transactions');
+  return Uri(path: '/${segs.join('/')}', queryParameters: uri.queryParameters.isEmpty ? null : uri.queryParameters);
 }
 
 class Splash extends StatelessWidget {

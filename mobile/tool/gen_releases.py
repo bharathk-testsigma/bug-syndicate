@@ -12,7 +12,7 @@ MOBILE = {
             "Every web module on the phone: sign in with a code, open an account, reset a password, Bug Syndicate ID, Home, accounts, Send money, recipients, transactions, statements (PDF and CSV), cards, bills, profile, settings, notifications, help, the testing playground and What’s new.",
             "Talks to the real server (bug-syndicate.netlify.app/api). Each install gets its own sandbox of test data; start a new one or point at another server from the playground.",
             "Stable test ids on every control, named like the web app’s data-testid values: Android reports them as resource-id, iOS as accessibilityIdentifier.",
-            "Deep links: bugsyndicate://transactions?open=<reference>, bugsyndicate://playground?reset=1 and one for every section.",
+            "Deep links: bugsyndicate://app/transactions?open=<reference>, bugsyndicate://app/playground?reset=1 and one for every section.",
             "Receipts, statements and exports are saved in the app’s Downloads folder and listed in the playground.",
         ]},
         {"kind": "retest", "items": [

@@ -1,5 +1,5 @@
 // Form controls. Each control's own element carries the test id (the EditText, the switch, the option),
-// and its messages carry "<id>-error", "<id>-success" and "<id>-hint", matching the web app's ids.
+// and its messages carry `<id>-error`, `<id>-success` and `<id>-hint`, matching the web app's ids.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -257,7 +257,7 @@ class Opt<T> {
   final bool disabled;
 }
 
-/// A select box. Tapping it opens a sheet with every option ("<id>-option-<value>").
+/// A select box. Tapping it opens a sheet with every option (`<id>-option-<value>`).
 class SelectField<T> extends StatelessWidget {
   const SelectField({
     super.key,
@@ -353,7 +353,7 @@ class SelectField<T> extends StatelessWidget {
   }
 }
 
-/// Radio options as bordered tiles ("<id>-<value>").
+/// Radio options as bordered tiles (`<id>-<value>`).
 class RadioChoices<T> extends StatelessWidget {
   const RadioChoices({super.key, required this.label, required this.value, required this.options, required this.onChanged, this.testId, this.inline = true, this.error});
   final String label;

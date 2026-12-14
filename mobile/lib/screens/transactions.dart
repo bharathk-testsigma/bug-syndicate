@@ -1,5 +1,5 @@
 // Transactions: search, filters, sort, pages, details and CSV export. Opens one transaction directly
-// when given a reference (bugsyndicate://transactions?open=<reference>).
+// when given a reference (bugsyndicate://app/transactions?open=<reference>).
 import 'dart:async';
 import 'dart:convert';
 

@@ -41,7 +41,15 @@ class WhatsNewScreen extends StatelessWidget {
         Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Tid('whats-new-version-$slug', child: Text(web ? 'v${r.version}' : r.version, style: ts(14, FontWeight.w800, p.text, features: tabular))),
           Text(isoToUs(r.date), style: ts(13, FontWeight.w600, p.text2)),
-          if (i == 0) const StatusBadge('success', testId: 'whats-new-latest'),
+          if (i == 0)
+            Tid(
+              'whats-new-latest',
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                decoration: BoxDecoration(color: p.mint, borderRadius: BorderRadius.circular(999), border: Border.all(color: p.dark ? Colors.black : p.ink)),
+                child: Text('Latest', style: ts(12.5, FontWeight.w700, const Color(0xFF0E1B33))),
+              ),
+            ),
         ]),
         const SizedBox(height: 6),
         Semantics(header: true, child: Text(r.title, style: ts(19, FontWeight.w800, p.text, height: 1.25))),

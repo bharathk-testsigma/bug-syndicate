@@ -89,7 +89,12 @@ def find(rid=None, rid_re=None, text=None, desc=None, timeout=12.0, visible=True
 
 
 def tap(rid=None, **kw):
-    n = find(rid, **kw)
+    timeout = kw.pop('timeout', 6.0)
+    n = find(rid, timeout=timeout, **kw)
+    if n is None:
+        n = scroll_to(rid, **kw)  # below the fold: scroll down to it
+    if n is None:
+        n = scroll_to(rid, direction='down', **kw)  # or back up
     if n is None:
         raise RuntimeError(f'not found: {rid or kw}')
     x, y = center(n)
@@ -127,18 +132,25 @@ def hide_keyboard():
 
 def swipe_up(times=1):
     for _ in range(times):
-        adb('shell', 'input', 'swipe', '540', '1700', '540', '700', '350')
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '800', '400')
         time.sleep(0.8)
 
 
-def scroll_to(rid=None, rid_re=None, max_swipes=8, **kw):
+def swipe_down(times=1):
+    for _ in range(times):
+        adb('shell', 'input', 'swipe', '540', '800', '540', '1700', '400')
+        time.sleep(0.8)
+
+
+def scroll_to(rid=None, rid_re=None, max_swipes=8, direction='up', **kw):
+    kw.pop('timeout', None)
     for _ in range(max_swipes):
         n = find(rid, rid_re=rid_re, timeout=1.2, **kw)
         if n is not None:
             b = bounds(n)
-            if b and b[3] < 2150:
+            if b and 150 < b[1] and b[3] < 2200:
                 return n
-        swipe_up()
+        (swipe_up if direction == 'up' else swipe_down)()
     return find(rid, rid_re=rid_re, timeout=2, **kw)
 
 
@@ -194,7 +206,11 @@ def sign_in(user='avery'):
 
 def flow_smoke():
     results = {}
-    results['launch'] = step('launch', lambda: (launch(), find('login-submit', timeout=30) or (_ for _ in ()).throw(RuntimeError('no sign-in screen'))))
+    def start():
+        launch()
+        if find('login-submit', timeout=30) is None:
+            raise RuntimeError('no sign-in screen')
+    results['launch'] = step('launch', start)
     shot('01-sign-in')
     results['sign-in'] = step('sign-in-avery', lambda: sign_in('avery'))
     shot('02-home')
@@ -247,7 +263,7 @@ def flow_smoke():
             tap(f'drawer-nav-{nav}')
             time.sleep(2.5)
         if i == 0:
-            step('more-menu', lambda: (tap('mnav-more'), find('mobile-menu', timeout=8)))
+            step('more-menu', lambda: tap('mnav-more'))
             shot('09-more-menu')
             back()
         step(f'open-{name}', go)
@@ -255,7 +271,7 @@ def flow_smoke():
         back()
 
     def txn_deep_link():
-        deep_link('bugsyndicate://transactions?open=BGS20001001')
+        deep_link('bugsyndicate://app/transactions?open=BGS20001001')
         time.sleep(3)
     step('deep-link-transaction', txn_deep_link)
     shot('20-deep-link-transaction')

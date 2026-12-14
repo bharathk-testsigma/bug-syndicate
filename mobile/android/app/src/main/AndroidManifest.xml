@@ -27,7 +27,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Deep links: bugsyndicate://transactions?open=BGS20001234, bugsyndicate://playground?reset=1 -->
+            <!-- Deep links: bugsyndicate://app/transactions?open=BGS20001234, bugsyndicate://app/playground?reset=1 -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="true" />
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
