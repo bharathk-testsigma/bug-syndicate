@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# CI: analyze, unit/widget tests and release builds for the Flutter app.
+# Run from mobile/. Every log and status line goes to $RESULTS so the run can be read back later.
+set -u
+R=${RESULTS:?RESULTS not set}
+mkdir -p "$R"
+st() { echo "$1=$2" >> "$R/status.txt"; }
+
+flutter --version > "$R/flutter-version.txt" 2>&1
+bash tool/scaffold.sh "$R"
+
+flutter pub get > "$R/pub-get.txt" 2>&1; st pub_get $?
+cp pubspec.lock "$R/pubspec.lock" 2>/dev/null
+
+flutter analyze --no-fatal-infos --no-fatal-warnings > "$R/analyze.txt" 2>&1; st analyze $?
+flutter test --reporter expanded > "$R/test.txt" 2>&1; st test $?
+
+flutter build apk --release ${BUILD_ARGS:-} > "$R/build-apk.txt" 2>&1; st build_apk $?
+if [ -f build/app/outputs/flutter-apk/app-release.apk ]; then
+  mkdir -p "$R/apk" && cp build/app/outputs/flutter-apk/app-release.apk "$R/apk/bug-syndicate.apk"
+  ls -la "$R/apk" >> "$R/build-apk.txt"
+fi
+
+grep -q '=[1-9]' "$R/status.txt" && exit 1 || exit 0

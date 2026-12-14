@@ -1,0 +1,154 @@
+# Bug Syndicate mobile app (Flutter, mobile/): analyze, test, build, and run on an Android emulator
+# against the real backend (scripts/serve-api.ts on a local Postgres). Logs and screenshots of each
+# job are also pushed to a ci/mobile-<job> branch so they can be read without signing in.
+name: Mobile app
+
+on:
+  push:
+    branches: [mobile, dev, main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Analyze, test, build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RESULTS: ${{ github.workspace }}/../results
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Analyze, test and build
+        working-directory: mobile
+        run: bash tool/ci_check.sh
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bug-syndicate-android-apk
+          path: ${{ env.RESULTS }}/apk/bug-syndicate.apk
+          if-no-files-found: ignore
+      - name: Publish results
+        if: always()
+        run: bash mobile/tool/publish_results.sh "${{ env.RESULTS }}" "ci/mobile-check"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  android:
+    name: Android emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RESULTS: ${{ github.workspace }}/../results
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/bugs
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bugs
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Start the Bug Syndicate API (real backend, local Postgres)
+        run: |
+          mkdir -p "$RESULTS"
+          npm ci --no-audit --no-fund > "$RESULTS/npm-ci.txt" 2>&1
+          nohup npx tsx scripts/serve-api.ts 8788 > "$RESULTS/api-server.txt" 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8788/api/billers/catalog > /dev/null && break; sleep 1; done
+          curl -s localhost:8788/api/billers/catalog | head -c 300 > "$RESULTS/api-check.txt"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prepare app
+        working-directory: mobile
+        run: |
+          bash tool/scaffold.sh "$RESULTS"
+          flutter pub get > "$RESULTS/pub-get.txt" 2>&1
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          working-directory: mobile
+          script: bash tool/ci_android.sh
+      - name: Publish results
+        if: always()
+        run: bash mobile/tool/publish_results.sh "${{ env.RESULTS }}" "ci/mobile-android"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  ios:
+    name: iOS simulator build
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      RESULTS: ${{ github.workspace }}/../results
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build for the iOS simulator
+        working-directory: mobile
+        run: |
+          set -u
+          mkdir -p "$RESULTS"
+          bash tool/scaffold.sh "$RESULTS"
+          flutter pub get > "$RESULTS/pub-get.txt" 2>&1
+          flutter build ios --simulator --debug > "$RESULTS/build-ios.txt" 2>&1; echo "build_ios=$?" >> "$RESULTS/status.txt"
+          if [ -d build/ios/iphonesimulator/Runner.app ]; then
+            (cd build/ios/iphonesimulator && ditto -c -k --keepParent Runner.app "$RESULTS/bug-syndicate-ios-simulator.zip")
+          fi
+          ! grep -q '=[1-9]' "$RESULTS/status.txt"
+      - name: Upload simulator app
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bug-syndicate-ios-simulator
+          path: ${{ env.RESULTS }}/bug-syndicate-ios-simulator.zip
+          if-no-files-found: ignore
+      - name: Publish results
+        if: always()
+        run: bash mobile/tool/publish_results.sh "${{ env.RESULTS }}" "ci/mobile-ios"
+        env:
+          GH_TOKEN: ${{ github.token }}

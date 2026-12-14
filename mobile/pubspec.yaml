@@ -1,0 +1,44 @@
+name: bug_syndicate
+description: "Bug Syndicate for Android and iOS: the simulated US bank built to be tested, as a native app."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: '>=1.2.0 <2.0.0'
+  shared_preferences: '>=2.3.0 <3.0.0'
+  path_provider: '>=2.1.0 <3.0.0'
+  share_plus: '>=10.0.0 <13.0.0'
+  pdf: '>=3.11.0 <4.0.0'
+  webview_flutter: '>=4.9.0 <5.0.0'
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_driver:
+    sdk: flutter
+  flutter_lints: '>=4.0.0 <7.0.0'
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/web/
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans_400Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans_500Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans_600SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans_700Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans_800ExtraBold.ttf
+          weight: 800

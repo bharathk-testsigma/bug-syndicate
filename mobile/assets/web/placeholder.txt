@@ -1,0 +1,1 @@
+Local web pages the app shows in a WebView live here.
