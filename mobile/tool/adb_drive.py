@@ -326,7 +326,8 @@ RECIPIENT_SELECT = r'^(?!transfer-)[^-]+-recipient$'
 def otp(prefix, submit=True):
     if find(f'{prefix}-0', timeout=15) is None:
         raise RuntimeError(f'no {prefix} code boxes')
-    type_code(f'{prefix}-0', '123456')
+    # Key presses in one burst: the boxes must keep every digit while focus moves along.
+    type_into(f'{prefix}-0', '123456')
     hide_keyboard()
     if submit and find(f'{prefix}-0', timeout=2) is not None and find(f'{prefix}-submit', timeout=2) is not None:
         tap(f'{prefix}-submit')

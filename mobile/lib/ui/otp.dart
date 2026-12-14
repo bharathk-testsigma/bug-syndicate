@@ -48,10 +48,19 @@ class _OtpInputState extends State<OtpInput> {
         if (_nodes[i0].hasFocus) _ctrls[i0].selection = TextSelection.collapsed(offset: _ctrls[i0].text.length);
       });
       _nodes[i].onKeyEvent = (node, event) {
-        if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.backspace && _ctrls[i0].text.isEmpty && i0 > 0) {
+        if (event is! KeyDownEvent || !widget.enabled) return KeyEventResult.ignored;
+        if (event.logicalKey == LogicalKeyboardKey.backspace && _ctrls[i0].text.isEmpty && i0 > 0) {
           final v = _v;
           _set(v.length >= i0 ? v.substring(0, i0 - 1) : v);
           _focus(i0 - 1);
+          return KeyEventResult.handled;
+        }
+        // Digit keys (hardware keyboards, adb, test tools that send key presses) are taken here, by
+        // the box that has focus right now. Left to the text field, a key that arrives while focus is
+        // moving to the next box would go to the box that just lost focus and be dropped.
+        final ch = event.character;
+        if (ch != null && ch.length == 1 && ch.codeUnitAt(0) >= 0x30 && ch.codeUnitAt(0) <= 0x39) {
+          _typed(i0, ch);
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
@@ -103,6 +112,21 @@ class _OtpInputState extends State<OtpInput> {
     _sync(v);
     widget.onChanged(v);
     if (v.length == _n) widget.onComplete?.call(v);
+  }
+
+  /// A digit key was pressed in box [i]: it replaces that box's digit and focus moves on.
+  void _typed(int i, String d) {
+    if (widget.paced) {
+      final t = DateTime.now().millisecondsSinceEpoch;
+      final quick = t - _lastKey < 60;
+      _lastKey = t;
+      if (quick) return;
+    }
+    final value = _v;
+    final head = value.substring(0, i < value.length ? i : value.length);
+    final tail = i + 1 < value.length ? value.substring(i + 1) : '';
+    _set(head + d + tail);
+    _focus(head.length + 1);
   }
 
   /// A box's text changed. Whatever digits it now holds take its place in the code, so fast typing
