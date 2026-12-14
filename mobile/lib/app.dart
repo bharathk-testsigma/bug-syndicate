@@ -14,6 +14,8 @@ import 'ui/tid.dart';
 import 'ui/widgets.dart';
 
 final navKey = GlobalKey<NavigatorState>();
+final _lightTheme = buildTheme(Palette.light);
+final _darkTheme = buildTheme(Palette.night);
 
 class BugSyndicateApp extends StatefulWidget {
   const BugSyndicateApp({super.key, required this.api, required this.session, required this.toaster});
@@ -66,8 +68,8 @@ class _BugSyndicateAppState extends State<BugSyndicateApp> {
         title: 'Bug Syndicate',
         debugShowCheckedModeBanner: false,
         navigatorKey: navKey,
-        theme: buildTheme(Palette.light),
-        darkTheme: buildTheme(Palette.night),
+        theme: _lightTheme,
+        darkTheme: _darkTheme,
         themeMode: widget.session.signedIn ? widget.session.themeMode : ThemeMode.light,
         builder: (context, child) => AppScope(
           api: widget.api,

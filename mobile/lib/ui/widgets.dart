@@ -717,7 +717,21 @@ class _ToastCard extends StatelessWidget {
                         if (t.message != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(t.message!, style: ts(14, FontWeight.w500, p.text2, height: 1.35))),
                       ]),
                     ),
-                    IconBtn(Icons.close_rounded, tooltip: 'Dismiss notification', onPressed: onDismiss, testId: 'toast-dismiss', size: 18),
+                    // Toasts sit above the navigator, where there is no overlay for a tooltip.
+                    Tid.tap(
+                      'toast-dismiss',
+                      child: Semantics(
+                        label: 'Dismiss notification',
+                        button: true,
+                        excludeSemantics: true,
+                        onTap: onDismiss,
+                        child: InkResponse(
+                          onTap: onDismiss,
+                          radius: 20,
+                          child: Padding(padding: const EdgeInsets.all(8), child: Icon(Icons.close_rounded, size: 18, color: p.ink)),
+                        ),
+                      ),
+                    ),
                   ]),
                 ),
               ),
