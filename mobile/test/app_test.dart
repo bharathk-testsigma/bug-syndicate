@@ -37,6 +37,7 @@ void main() {
     await tester.pumpWidget(BugSyndicateApp(api: s.api, session: s, toaster: Toaster()));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('login-submit')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('login-submit')));
     await tester.pumpAndSettle();
     expect(find.text('Enter your email address.'), findsOneWidget);
@@ -61,6 +62,7 @@ void main() {
     await tester.pumpWidget(BugSyndicateApp(api: s.api, session: s, toaster: Toaster()));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('login-use-paige')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('login-use-paige')));
     await tester.pumpAndSettle();
     expect(find.text('paige@bugsyndicate.test'), findsWidgets);

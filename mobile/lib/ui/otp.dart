@@ -35,6 +35,9 @@ class _OtpInputState extends State<OtpInput> {
   final _nodes = List.generate(_n, (_) => FocusNode());
   int _lastKey = 0;
 
+  /// The code as this widget last set it; ahead of [OtpInput.value] until the parent rebuilds.
+  late String _v = widget.value;
+
   @override
   void initState() {
     super.initState();
@@ -42,11 +45,11 @@ class _OtpInputState extends State<OtpInput> {
     for (var i = 0; i < _n; i++) {
       final i0 = i;
       _nodes[i].addListener(() {
-        if (_nodes[i0].hasFocus) _ctrls[i0].selection = TextSelection(baseOffset: 0, extentOffset: _ctrls[i0].text.length);
+        if (_nodes[i0].hasFocus) _ctrls[i0].selection = TextSelection.collapsed(offset: _ctrls[i0].text.length);
       });
       _nodes[i].onKeyEvent = (node, event) {
         if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.backspace && _ctrls[i0].text.isEmpty && i0 > 0) {
-          final v = widget.value;
+          final v = _v;
           _set(v.length >= i0 ? v.substring(0, i0 - 1) : v);
           _focus(i0 - 1);
           return KeyEventResult.handled;
@@ -64,7 +67,10 @@ class _OtpInputState extends State<OtpInput> {
   @override
   void didUpdateWidget(OtpInput old) {
     super.didUpdateWidget(old);
-    if (old.value != widget.value) _sync(widget.value);
+    if (old.value != widget.value && widget.value != _v) {
+      _v = widget.value;
+      _sync(widget.value);
+    }
   }
 
   @override
@@ -85,23 +91,29 @@ class _OtpInputState extends State<OtpInput> {
     }
   }
 
-  void _focus(int i) => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _nodes[i.clamp(0, _n - 1)].requestFocus();
-      });
+  void _focus(int i) {
+    final n = _nodes[i.clamp(0, _n - 1)];
+    if (!n.hasFocus) n.requestFocus();
+  }
 
   void _set(String next) {
     final clean = next.replaceAll(RegExp(r'\D'), '');
     final v = clean.length > _n ? clean.substring(0, _n) : clean;
+    _v = v;
     _sync(v);
     widget.onChanged(v);
     if (v.length == _n) widget.onComplete?.call(v);
   }
 
+  /// A box's text changed. Whatever digits it now holds take its place in the code, so fast typing
+  /// that lands in one box before focus moves on still fills the code left to right.
   void _changed(int i, String text) {
-    final value = widget.value;
+    final value = _v;
     var d = text.replaceAll(RegExp(r'\D'), '');
+    final head = value.substring(0, i < value.length ? i : value.length);
+    final tail = i + 1 < value.length ? value.substring(i + 1) : '';
     if (d.isEmpty) {
-      _set(value.length > i ? value.substring(0, i) + value.substring(i + 1) : value);
+      _set(head + tail);
       return;
     }
     if (widget.paced) {
@@ -114,16 +126,8 @@ class _OtpInputState extends State<OtpInput> {
       }
       d = d.substring(0, 1);
     }
-    if (d.length > 1) {
-      final head = value.length > i ? value.substring(0, i) : value;
-      _set(head + d);
-      _focus(i + d.length);
-      return;
-    }
-    final at = i < value.length ? i : value.length;
-    final next = value.substring(0, at) + d + (at + 1 < value.length ? value.substring(at + 1) : '');
-    _set(next);
-    _focus(at + 1);
+    _set(head + d + tail);
+    _focus(head.length + d.length);
   }
 
   @override
@@ -148,7 +152,7 @@ class _OtpInputState extends State<OtpInput> {
                   onChanged: (t) => _changed(i, t),
                   keyboardType: TextInputType.number,
                   textAlign: TextAlign.center,
-                  maxLength: i == 0 ? _n * 3 : 1,
+                  maxLength: _n * 3,
                   autofillHints: i == 0 ? const [AutofillHints.oneTimeCode] : null,
                   style: ts(22, FontWeight.w800, p.text, features: tabular),
                   decoration: InputDecoration(

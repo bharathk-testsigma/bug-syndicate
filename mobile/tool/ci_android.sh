@@ -20,7 +20,7 @@ APK=build/app/outputs/flutter-apk/app-${BUILD_MODE:-release}.apk
 adb install -r "$APK" > "$R/install.txt" 2>&1; st install $?
 
 adb logcat -c
-timeout 1500 python3 tool/adb_drive.py "$R/drive" ${DRIVE_FLOWS:-smoke} > "$R/drive-console.txt" 2>&1; st drive $?
+timeout 1500 python3 tool/adb_drive.py "$R/drive" ${DRIVE_FLOWS:-smoke planted} > "$R/drive-console.txt" 2>&1; st drive $?
 grep -c '^FAIL' "$R/drive/drive.log" > "$R/drive-failures.txt" 2>/dev/null || true
 adb logcat -d -t 3000 > "$R/logcat.txt" 2>&1
 grep -E "flutter|AndroidRuntime|FATAL" "$R/logcat.txt" | tail -300 > "$R/logcat-flutter.txt" || true

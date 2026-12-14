@@ -288,11 +288,219 @@ def flow_smoke():
     return results
 
 
+def label(n):
+    return (n.get('text') or n.get('content-desc') or '') if n is not None else ''
+
+
+CHECKS = []
+
+
+def check(name, ok, detail=''):
+    CHECKS.append({'check': name, 'planted_behaviour_seen': bool(ok), 'detail': detail})
+    log(f'CHECK {name}: {"as planted" if ok else "NOT as planted"} {detail}')
+
+
+def otp(prefix, submit=True):
+    if find(f'{prefix}-0', timeout=15) is None:
+        raise RuntimeError(f'no {prefix} code boxes')
+    type_into(f'{prefix}-0', '123456')
+    hide_keyboard()
+    if submit and find(f'{prefix}-0', timeout=2) is not None and find(f'{prefix}-submit', timeout=2) is not None:
+        tap(f'{prefix}-submit')
+
+
+def go_home():
+    for _ in range(4):
+        if find('mnav-dashboard', timeout=2) is not None:
+            break
+        back()
+    tap('mnav-dashboard')
+
+
+def send(amount, own=False, mode=None, note=None, double=False):
+    go_home()
+    tap('mnav-transfer')
+    time.sleep(1.5)
+    if own:
+        tap('transfer-to-type-own')
+        tap(rid_re=r'-to-account$')
+        tap(rid_re=r'^transfer-to-account-option-')
+    else:
+        tap(rid_re=r'-recipient$')
+        tap(rid_re=r'^transfer-recipient-option-')
+    type_into(None, amount, rid_re=r'-amount$')
+    hide_keyboard()
+    if note:
+        type_into(None, note, rid_re=r'-note$')
+        hide_keyboard()
+    if mode == 'ACH':
+        tap('transfer-mode-ACH')
+    tap('transfer-continue')
+    n = find('review-confirm', timeout=15)
+    if n is None:
+        raise RuntimeError('no review step')
+    if double:
+        x, y = center(n)
+        subprocess.run(['adb', 'shell', f'input tap {x} {y}; input tap {x} {y}'])
+    else:
+        tap('review-confirm')
+    if not own:
+        otp('transfer-otp')
+    if find('transfer-result-title', timeout=25) is None:
+        raise RuntimeError('no transfer result')
+
+
+def flow_planted():
+    launch()
+    find('login-submit', timeout=30)
+    step('planted-sign-in', lambda: sign_in('avery'))
+
+    def p10():
+        send('13')
+        title = label(find('transfer-result-title', timeout=5))
+        err = label(find('transfer-result-error', timeout=5))
+        shot('p10-declined-transfer')
+        check('10 declined transfer shows a generic error', title == 'Transfer failed' and 'Something went wrong' in err, f'title={title!r} error={err!r}')
+    step('p10', p10)
+
+    def r6():
+        go_home()
+        tap('mnav-transfer')
+        a = find(rid_re=r'-amount$', timeout=10)
+        go_home()
+        tap('mnav-transfer')
+        b = find(rid_re=r'-amount$', timeout=10)
+        ida, idb = (a.get('resource-id') if a is not None else ''), (b.get('resource-id') if b is not None else '')
+        check('R6 Send money field ids change on every open', ida and idb and ida != idb and ida != 'transfer-amount', f'{ida} then {idb}')
+    step('r6', r6)
+
+    def p1():
+        send('7.31', own=True, double=True)
+        go_home()
+        tap('mnav-more')
+        tap('drawer-nav-transactions')
+        time.sleep(3)
+        rows = [n for n in nodes() if re.match(r'^txn-row-BGS\d+-amount$', n.get('resource-id', '')) and '7.31' in label(n)]
+        shot('p1-double-tap-transactions')
+        check('1 double tap on Send creates two transfers', len(rows) >= 3, f'{len(rows)} rows of $7.31 (one debit and one credit per transfer)')
+    step('p1', p1)
+
+    def p9_16():
+        go_home()
+        tap('mnav-more')
+        tap('drawer-nav-bills')
+        time.sleep(2)
+        tap(rid_re=r'^biller-ubl_[^-]+$')
+        time.sleep(2)
+        clear_field('bill-amount-input')
+        type_into('bill-amount-input', '13')
+        hide_keyboard()
+        tap('bill-pay')
+        otp('bill-otp', submit=False)
+        time.sleep(2)
+        failed = find('bill-failed', timeout=10)
+        ok_toast = find('toast-success', timeout=3)
+        shot('p9-failed-bill-success-toast')
+        check('9 a failed bill also shows "Payment successful"', failed is not None and ok_toast is not None, '')
+        tap('bill-retry')
+        first = find('bill-otp-modal', timeout=8)
+        if first is not None:
+            tap('bill-otp-cancel')
+        time.sleep(1)
+        tap('bill-retry')
+        second = find('bill-otp-modal', timeout=5)
+        shot('p16-try-again-twice')
+        check('16 "Try again" works once, then does nothing', first is not None and second is None, f'first={first is not None} second={second is not None}')
+    step('p9-p16', p9_16)
+
+    def p34():
+        go_home()
+        tap('mnav-cards')
+        time.sleep(2)
+        tap('card-freeze')
+        n = find('freeze-confirm', timeout=8)
+        shot('p34-freeze-dialog')
+        ok = n is not None and n.get('clickable') == 'false' and not label(n) and n.get('focusable') == 'false'
+        check('34 "Freeze card" is hidden from screen readers', ok, f'clickable={n.get("clickable") if n is not None else None} label={label(n)!r}')
+        tap('freeze-cancel')
+    step('p34', p34)
+
+    def p11():
+        go_home()
+        tap('mnav-cards')
+        time.sleep(2)
+        tap('ext-add')
+        type_into('ext-holder', 'Avery Johnson')
+        type_into('ext-number', '4242424242424242')
+        n = find('ext-number', timeout=5)
+        digits = re.sub(r'\D', '', label(n))
+        shot('p11-card-number-typing')
+        check('11 card number drops fast key-by-key input', len(digits) < 16, f'kept {len(digits)} of 16 digits')
+        hide_keyboard()
+        tap('ext-cancel')
+    step('p11', p11)
+
+    def p14():
+        go_home()
+        tap('mnav-more')
+        tap('drawer-nav-bills')
+        tap('biller-add')
+        tap('biller-category')
+        tap('biller-category-option-electricity')
+        time.sleep(4)
+        web = [n for n in nodes() if n.get('class') == 'android.webkit.WebView']
+        shot('p14-biller-directory-webview')
+        check('14 biller search is inside a web view', len(web) > 0, f'{len(web)} WebView nodes')
+        back()
+    step('p14', p14)
+
+    def p15():
+        go_home()
+        tap('user-menu')
+        tap('menu-logout')
+        n = find('login-email', timeout=10)
+        shot('p15-email-after-sign-out')
+        check('15 previous user\'s email is filled in after signing out', label(n) == 'avery@bugsyndicate.test', f'email field={label(n)!r}')
+    step('p15', p15)
+
+    def p4():
+        clear_field('login-email')
+        type_into('login-email', 'paige@bugsyndicate.test')
+        type_into('login-password', 'Test@1234')
+        hide_keyboard()
+        tap('login-submit')
+        otp('login-otp', submit=False)
+        find('mnav-dashboard', timeout=25)
+        time.sleep(2)
+        tap('mnav-more')
+        tap('drawer-nav-statements')
+        time.sleep(3)
+        months = [n for n in nodes() if re.match(r'^statement-\d{4}-\d{2}-count$', n.get('resource-id', ''))]
+        big = None
+        for n in months:
+            m = re.search(r'([\d,]+)', label(n))
+            if m and int(m.group(1).replace(',', '')) > 30:
+                big = n.get('resource-id')[len('statement-'):-len('-count')]
+                break
+        if big is None:
+            raise RuntimeError('no month with more than 30 transactions')
+        tap(f'statement-{big}-pdf')
+        time.sleep(12)
+        done = find('toast-success', timeout=2)
+        shot('p4-statement-export-stuck')
+        check('4 statement export never finishes for a month with more than 30 transactions', done is None, f'month {big}')
+    step('p4', p4)
+
+
 if __name__ == '__main__':
     flows = sys.argv[2:] or ['smoke']
     if 'smoke' in flows or 'all' in flows:
         flow_smoke()
+    if 'planted' in flows or 'all' in flows:
+        flow_planted()
     with open(os.path.join(OUT, 'ids.json'), 'w') as f:
         json.dump(STEPS, f, indent=1)
+    with open(os.path.join(OUT, 'planted.json'), 'w') as f:
+        json.dump(CHECKS, f, indent=1)
     fails = sum(1 for line in open(os.path.join(OUT, 'drive.log')) if line.startswith('FAIL'))
     log(f'done, {fails} failed steps')
