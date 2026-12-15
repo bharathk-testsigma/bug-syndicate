@@ -1,0 +1,3 @@
+build_emulator_apk=0
+install=0
+drive=0

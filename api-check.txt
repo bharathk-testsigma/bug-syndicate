@@ -1,0 +1,1 @@
+{"data":{"billers":[{"id":"volt","name":"Volt Power Company","category":"electricity","fieldLabel":"Account number","fieldPattern":"^\\d{10}$","fieldHint":"10 digits, at the top of your bill."},{"id":"aqua","name":"Aqua City Water","category":"water","fieldLabel":"Account number","fieldPattern":"^\\

@@ -1,0 +1,52 @@
+[
+ {
+  "check": "10 declined transfer shows a generic error",
+  "planted_behaviour_seen": true,
+  "detail": "title='Transfer failed' error='Something went wrong. Please try again.'"
+ },
+ {
+  "check": "R6 Send money field ids change on every open",
+  "planted_behaviour_seen": true,
+  "detail": "f1jy9g6-amount then fcsukq8-amount"
+ },
+ {
+  "check": "1 double tap on Send creates two transfers",
+  "planted_behaviour_seen": true,
+  "detail": "4 rows of $7.31 (one debit and one credit per transfer)"
+ },
+ {
+  "check": "9 a failed bill also shows \"Payment successful\"",
+  "planted_behaviour_seen": true,
+  "detail": ""
+ },
+ {
+  "check": "16 \"Try again\" works once, then does nothing",
+  "planted_behaviour_seen": true,
+  "detail": "first=True second=False"
+ },
+ {
+  "check": "34 \"Freeze card\" is hidden from screen readers",
+  "planted_behaviour_seen": true,
+  "detail": "clickable=false label=''"
+ },
+ {
+  "check": "11 card number drops fast key-by-key input",
+  "planted_behaviour_seen": true,
+  "detail": "kept 4 of 16 digits"
+ },
+ {
+  "check": "14 biller search is inside a web view",
+  "planted_behaviour_seen": true,
+  "detail": "1 WebView nodes"
+ },
+ {
+  "check": "15 previous user's email is filled in after signing out",
+  "planted_behaviour_seen": true,
+  "detail": "email field='avery@bugsyndicate.test'"
+ },
+ {
+  "check": "4 statement export never finishes for a month with more than 30 transactions",
+  "planted_behaviour_seen": true,
+  "detail": "month 2026-11"
+ }
+]

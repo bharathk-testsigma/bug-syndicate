@@ -1,0 +1,71 @@
+PASS launch (9.3s)
+[shot] 01-sign-in: 18 ids
+PASS sign-in-avery (22.3s)
+[shot] 02-home: 26 ids
+PASS home-scroll (2.5s)
+[shot] 03-home-lower: 23 ids
+PASS accounts-tab (3.0s)
+[shot] 04-accounts: 27 ids
+PASS send-tab (2.9s)
+[shot] 05-send-money: 28 ids
+[shot] 06-review: 21 ids
+PASS send-money-25 (46.6s)
+[shot] 07-transfer-result: 19 ids
+PASS cards-tab (2.8s)
+[shot] 08-cards: 22 ids
+PASS more-menu (2.9s)
+[shot] 09-more-menu: 14 ids
+PASS open-transactions (12.5s)
+[shot] 10-transactions: 19 ids
+PASS open-recipients (12.8s)
+[shot] 11-recipients: 22 ids
+PASS open-bills (12.5s)
+[shot] 12-bills: 15 ids
+PASS open-statements (12.5s)
+[shot] 13-statements: 36 ids
+PASS open-notifications (12.4s)
+[shot] 14-notifications: 18 ids
+PASS open-help (12.6s)
+[shot] 15-help: 8 ids
+PASS open-profile (12.3s)
+[shot] 16-profile: 19 ids
+PASS open-settings (15.7s)
+[shot] 17-settings: 17 ids
+PASS open-playground (15.8s)
+[shot] 18-playground: 18 ids
+PASS open-whats-new (15.6s)
+[shot] 19-whats-new: 9 ids
+PASS deep-link-transaction (6.0s)
+[shot] 20-deep-link-transaction: 11 ids
+PASS sign-out (9.8s)
+[shot] 21-signed-out: 19 ids
+PASS planted-sign-in (21.0s)
+[shot] p10-declined-transfer: 19 ids
+CHECK 10 declined transfer shows a generic error: as planted title='Transfer failed' error='Something went wrong. Please try again.'
+PASS p10 (67.8s)
+CHECK R6 Send money field ids change on every open: as planted f1jy9g6-amount then fcsukq8-amount
+PASS r6 (19.7s)
+[shot] p1-double-tap-transactions: 18 ids
+CHECK 1 double tap on Send creates two transfers: as planted 4 rows of $7.31 (one debit and one credit per transfer)
+PASS p1 (55.0s)
+[shot] p9-failed-bill-success-toast: 22 ids
+CHECK 9 a failed bill also shows "Payment successful": as planted 
+[shot] p16-try-again-twice: 15 ids
+CHECK 16 "Try again" works once, then does nothing: as planted first=True second=False
+PASS p9-p16 (77.5s)
+[shot] p34-freeze-dialog: 26 ids
+CHECK 34 "Freeze card" is hidden from screen readers: as planted clickable=false label=''
+PASS p34 (27.2s)
+[shot] p11-card-number-typing: 9 ids
+CHECK 11 card number drops fast key-by-key input: as planted kept 4 of 16 digits
+PASS p11 (48.6s)
+[shot] p14-biller-directory-webview: 13 ids
+CHECK 14 biller search is inside a web view: as planted 1 WebView nodes
+PASS p14 (29.5s)
+[shot] p15-email-after-sign-out: 19 ids
+CHECK 15 previous user's email is filled in after signing out: as planted email field='avery@bugsyndicate.test'
+PASS p15 (18.9s)
+[shot] p4-statement-export-stuck: 36 ids
+CHECK 4 statement export never finishes for a month with more than 30 transactions: as planted month 2026-11
+PASS p4 (64.7s)
+done, 0 failed steps
