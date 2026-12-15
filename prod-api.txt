@@ -1,0 +1,5 @@
+POST /auth/login -> 200 in 3.9s
+POST /auth/login/verify -> 200 in 0.5s
+GET /accounts -> 200 in 0.3s
+accounts: [('checking', '4217'), ('savings', '8830')]
+PASS
