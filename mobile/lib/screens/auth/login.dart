@@ -116,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ]);
     }
 
-    return AuthFrame(shelf: true, testId: 'login-screen', children: [
+    return AuthFrame(intro: true, testId: 'login-screen', children: [
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const AuthTitle('Sign in'),
         const SizedBox(height: 4),
