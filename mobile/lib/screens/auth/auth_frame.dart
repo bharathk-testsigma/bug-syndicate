@@ -1,4 +1,4 @@
-// Frame for the signed-out screens: a compact brand header, with a one-line description on sign-in.
+// Frame for the signed-out screens: the logo on the page for sign-in, a compact brand header elsewhere.
 import 'package:flutter/material.dart';
 
 import '../../ui/logo.dart';
@@ -9,7 +9,7 @@ import '../../ui/widgets.dart';
 class AuthFrame extends StatelessWidget {
   const AuthFrame({super.key, required this.children, this.intro = false, this.testId, this.back = false});
   final List<Widget> children;
-  /// Sign-in: the brand header also carries a one-line description.
+  /// Sign-in: the logo sits on the page with no header band, and the screen lays out its own spacing.
   final bool intro;
   final bool back;
   final String? testId;
@@ -26,10 +26,10 @@ class AuthFrame extends StatelessWidget {
           ListView(
             padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
             children: [
-              if (intro) const _Intro() else _Head(back: back),
+              if (intro) const _Brand() else _Head(back: back),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: gapped(children, 14)),
+                padding: intro ? const EdgeInsets.fromLTRB(24, 36, 24, 0) : const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: intro ? children : gapped(children, 14)),
               ),
             ],
           ),
@@ -67,34 +67,15 @@ class _Head extends StatelessWidget {
   }
 }
 
-/// Sign-in header: the brand and one line on what this bank is, so the form starts near the top.
-class _Intro extends StatelessWidget {
-  const _Intro();
+/// Sign-in brand: the logo on the page itself, no band, so the form is the first thing that reads.
+class _Brand extends StatelessWidget {
+  const _Brand();
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.pal;
-    return Container(
-      decoration: BoxDecoration(color: p.band, border: Border(bottom: BorderSide(color: p.ink.withValues(alpha: 0.12)))),
-      child: CustomPaint(
-        painter: GuillochePainter(p.ink.withValues(alpha: 0.075)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [LogoMark(size: 30), SizedBox(width: 8), Wordmark(size: 17)]),
-            const SizedBox(height: 8),
-            Tid(
-              'login-intro',
-              child: Text(
-                'The money is simulated. Limits, verification codes and failures behave like a real bank, so your tests do too.',
-                style: ts(13.5, FontWeight.w500, p.dark ? p.text2 : const Color(0xFF3A4560), height: 1.4),
-              ),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.fromLTRB(24, 28, 24, 0),
+        child: Row(children: [LogoMark(size: 36), SizedBox(width: 10), Wordmark(size: 19)]),
+      );
 }
 
 class AuthTitle extends StatelessWidget {
